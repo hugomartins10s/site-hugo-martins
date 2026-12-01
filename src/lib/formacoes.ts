@@ -24,7 +24,7 @@ export type Formacao = {
 export const formacoes: Formacao[] = [
   {
     nome: '10S',
-    href: '/para-voce/10s/',
+    href: '/para-voce/#programa-10s',
     resumo:
       'No 10S, a pessoa solta o que vinha carregando e passa a enxergar a própria história com clareza. Entende por que sente e reage como reage e situa o momento de vida em que está. Sai mais leve, com o terreno limpo e bem adubado para plantar o que quiser.',
     fonte: 'Texto do Jonathan, 27/11/2026 (D61)',
@@ -37,7 +37,7 @@ export const formacoes: Formacao[] = [
   },
   {
     nome: 'Potencial Humano',
-    href: '/para-voce/potencial-humano/',
+    href: '/para-voce/#potencial-humano',
     resumo:
       'O Potencial Humano leva o autoconhecimento para dentro de casa e do convívio. A pessoa passa a entender quem vive ao seu lado, a se comunicar com mais verdade e a ocupar o seu lugar na família, na igreja e nas amizades. O lado transpessoal ganha corpo no cotidiano.',
     fonte: 'Texto do Jonathan, 27/11/2026 (D61)',
@@ -50,7 +50,7 @@ export const formacoes: Formacao[] = [
   },
   {
     nome: 'Potencial Corporativo',
-    href: '/para-voce/potencial-corporativo/',
+    href: '/para-voce/#potencial-corporativo',
     resumo:
       'O Potencial Corporativo leva o autoconhecimento para o trabalho. A pessoa aprende a ler as relações e as dinâmicas de poder da empresa, descobre se está na área certa, ajusta a carreira com consciência e conduz o time com mais segurança. Assim, a vida profissional ganha clareza, propósito e direção.',
     fonte: 'Texto do Jonathan, 27/11/2026 (D61)',

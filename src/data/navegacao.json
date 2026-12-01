@@ -6,15 +6,15 @@
       "filhos": [
         {
           "rotulo": "10S",
-          "href": "/para-voce/10s/"
+          "href": "/para-voce/#programa-10s"
         },
         {
           "rotulo": "Potencial Humano",
-          "href": "/para-voce/potencial-humano/"
+          "href": "/para-voce/#potencial-humano"
         },
         {
           "rotulo": "Potencial Corporativo",
-          "href": "/para-voce/potencial-corporativo/"
+          "href": "/para-voce/#potencial-corporativo"
         }
       ]
     },
@@ -24,15 +24,15 @@
       "filhos": [
         {
           "rotulo": "Equipes de alta performance (All Stars)",
-          "href": "/para-empresas/equipes-de-alta-performance-all-stars/"
+          "href": "/para-empresas/#equipes-de-alta-performance-all-stars"
         },
         {
           "rotulo": "Inteligência emocional e leitura corporal",
-          "href": "/para-empresas/inteligencia-emocional-e-leitura-corporal/"
+          "href": "/para-empresas/#inteligencia-emocional-e-leitura-corporal"
         },
         {
           "rotulo": "Liderança de alta performance",
-          "href": "/para-empresas/lideranca-de-alta-performance/"
+          "href": "/para-empresas/#lideranca-de-alta-performance"
         }
       ]
     },

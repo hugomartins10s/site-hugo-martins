@@ -1,7 +1,9 @@
 ---
 /**
- * Hub Para empresas, identidade Lumi (spec 5.6): parágrafo-resposta, os três treinamentos, a
- * tabela "Para você × Para empresas" (spec 7.1), o aviso cruzado e "Solicitar proposta".
+ * Para empresas, identidade Lumi (spec 5.6), página única da frente empresarial (D65): os três
+ * treinamentos são seções desta página (#equipes-de-alta-performance-all-stars, …), não páginas
+ * próprias. Parágrafo-resposta, os treinamentos (nome, o que é, conceitos do Método), a tabela
+ * "Para você × Para empresas" (spec 7.1), o aviso cruzado e "Solicitar proposta".
  * Sem logos de clientes, cases ou números até haver autorização (P13). Nó #lumi no JSON-LD.
  */
 import { render } from 'astro:content';
@@ -13,14 +15,14 @@ import CrossFrontNotice from '../../components/conteudo/CrossFrontNotice.astro';
 import Faq from '../../components/conteudo/Faq.astro';
 import Atualizado from '../../components/conteudo/Atualizado.astro';
 import GlassButton from '../../components/glass/GlassButton.astro';
-import ProdutoCards from '../../components/pagina/ProdutoCards.astro';
 import CtaFinal from '../../components/pagina/CtaFinal.astro';
 import { empresa } from '../../lib/empresa';
 import { url } from '../../lib/links';
 import { trilha } from '../../lib/trilha';
 import { pagina, tituloSeo } from '../../lib/paginas';
 import { hubs, produtosDaFrente } from '../../lib/produtos';
-import { ids, noLumi } from '../../lib/schema/grafo';
+import { ids, noLumi, noServico } from '../../lib/schema/grafo';
+import { caminhoDoConceito, conceitosDoProduto } from '../../lib/conceitos';
 import { urlAbsolutaDoCaminho, urlInicio } from '../../lib/seo';
 
 const p = await pagina('para-empresas');
@@ -33,6 +35,24 @@ const urlPagina = urlAbsolutaDoCaminho(Astro.url.pathname, Astro.site);
 const minuscula = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 const lista = (xs: string[]) =>
   xs.length > 1 ? `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}` : (xs[0] ?? '');
+
+// Cada treinamento: o que é (a 1ª frase do resumo; o resto repete a Lumi e os outros dois) e os
+// conceitos do Método que ele trabalha (mapa D44).
+const primeiraFrase = (t: string) => t.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? t;
+const itens = await Promise.all(
+  treinamentos.map(async (t) => ({
+    t,
+    oQueE: primeiraFrase(t.data.resumo),
+    conceitos: await conceitosDoProduto(t.id),
+  })),
+);
+const servicos = treinamentos.map((t) =>
+  noServico(inicio, `${urlPagina}#${t.id}`, {
+    nome: t.data.titulo,
+    descricao: t.data.resumo,
+    frente: 'empresas',
+  }),
+);
 ---
 
 <Base
@@ -40,7 +60,7 @@ const lista = (xs: string[]) =>
   description={p.data.resumo}
   marca="lumi"
   trilha={caminho}
-  schema={[noLumi(inicio, urlPagina)]}
+  schema={[noLumi(inicio, urlPagina), ...servicos]}
   principal={ids(inicio).lumi}
 >
   <Topo trilha={caminho}>
@@ -57,7 +77,25 @@ const lista = (xs: string[]) =>
 
   <section class="container secao" id="treinamentos" aria-labelledby="treinamentos-titulo">
     <h2 id="treinamentos-titulo">Os três treinamentos</h2>
-    <ProdutoCards produtos={treinamentos} eyebrow={() => 'Treinamento'} />
+    <div class="treinamentos">
+      {itens.map(({ t, oQueE, conceitos }) => (
+        <article id={t.id} class="treinamento superficie" aria-labelledby={`${t.id}-titulo`}>
+          <span class="eyebrow">Treinamento</span>
+          <h3 id={`${t.id}-titulo`}>{t.data.titulo}</h3>
+          <p>{oQueE}</p>
+          {conceitos.length > 0 && (
+            <p class="treinamento__conceitos">
+              Conceitos do Método:{' '}
+              {conceitos.map((c, j) => [
+                j > 0 && (j === conceitos.length - 1 ? ' e ' : ', '),
+                <a href={url(caminhoDoConceito(c))}>{c.data.titulo}</a>,
+              ])}
+              .
+            </p>
+          )}
+        </article>
+      ))}
+    </div>
   </section>
 
   <section class="faixa secao" aria-labelledby="frentes">
@@ -106,6 +144,35 @@ const lista = (xs: string[]) =>
   .hub {
     display: grid;
     gap: var(--space-6);
+  }
+
+  /* Os três treinamentos lado a lado no desktop (D65). */
+  .treinamentos {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  @media (min-width: 60rem) {
+    .treinamentos {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .treinamento {
+    scroll-margin-top: 5rem;
+  }
+
+  .treinamento h3 {
+    margin-bottom: var(--space-3);
+  }
+
+  .treinamento > :last-child {
+    margin-bottom: 0;
+  }
+
+  .treinamento__conceitos {
+    font-size: var(--step--1);
+    color: var(--text-muted);
   }
 
   .hub > :global(*) {

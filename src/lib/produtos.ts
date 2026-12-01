@@ -1,6 +1,7 @@
 /**
  * Produtos das duas frentes (spec 3.1): caminhos, ordem e o hub de cada frente.
- * O caminho vem da frente + id do arquivo (produtos/pessoal/10s.md → /para-voce/10s/).
+ * Cada programa é uma seção da página da frente, não uma página própria (D65):
+ * produtos/pessoal/10s.md → /para-voce/#programa-10s.
  */
 import { getCollection, type CollectionEntry } from 'astro:content';
 
@@ -12,7 +13,11 @@ export const hubs = {
   empresas: { nome: 'Para empresas', caminho: '/para-empresas/' },
 } as const;
 
-export const caminhoDoProduto = (p: Produto) => `${hubs[p.data.frente].caminho}${p.id}/`;
+/** Âncora da seção do programa (um id HTML não pode começar com número: 10s → programa-10s). */
+export const ancoraDoProduto = (p: Produto) => (/^\d/.test(p.id) ? `programa-${p.id}` : p.id);
+
+export const caminhoDoProduto = (p: Produto) =>
+  `${hubs[p.data.frente].caminho}#${ancoraDoProduto(p)}`;
 
 export async function produtosDaFrente(frente: Frente): Promise<Produto[]> {
   const lista = await getCollection('produtos', (p) => p.data.frente === frente);

@@ -122,6 +122,22 @@ test('regras: /para-empresas/ exige identidade Lumi e aviso inverso', () => {
   );
 });
 
+test('regras: /para-voce/ exige aviso legal e o aviso para a Lumi (D65)', () => {
+  const arquivo = 'para-voce/index.html';
+  const r = verificarRegras(html({ corpo: '' }), { arquivo });
+  assert.ok(r.includes('Para você sem o aviso legal'));
+  assert.ok(r.includes('Para você sem o aviso "É uma empresa? Veja a Lumi"'));
+  assert.deepEqual(
+    verificarRegras(html({ corpo: aviso + cruzado('/para-empresas/') }), { arquivo }),
+    [],
+  );
+});
+
+test('ligações: conceito que linka a seção do programa na página da frente passa (D65)', () => {
+  const corpo = comMain(a('/metodo/') + a('/metodo/jogos-de-poder/') + a('/para-voce/'));
+  assert.deepEqual(verificarLigacoes(corpo, { arquivo: 'metodo/metacognicao/index.html' }), []);
+});
+
 test('regras: Holos e offers quebram em qualquer página', () => {
   const r = verificarRegras(html({ corpo: 'Holos Consultant <script>{"offers": {}}</script>' }), {
     arquivo: 'index.html',

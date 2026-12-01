@@ -1,9 +1,14 @@
 ---
 /**
- * Hub Para você (spec 5.3): parágrafo-resposta, esteira, os três produtos, a tabela
- * 10S × Potencial Humano × Potencial Corporativo (spec 7.1) e a FAQ da esteira.
- * A tabela só mostra as linhas que os três produtos têm: formato e preço entram sozinhos
- * quando forem preenchidos nos três (P10, P11).
+ * Para você (spec 5.3), página única da frente pessoal (D65): os três programas são seções
+ * desta página (#programa-10s, #potencial-humano, #potencial-corporativo), não páginas próprias.
+ *
+ * Ordem: parágrafo-resposta, esteira, um bloco por programa (imagem, nome, descrição, conceitos
+ * do Método), a tabela 10S × Potencial Humano × Potencial Corporativo (spec 7.1), aviso legal
+ * (spec 3.6) e a FAQ da frente com as dos três programas.
+ * - A descrição é a do card da Home (lib/formacoes.ts, texto do Jonathan, D61); sem ela, o resumo
+ *   do produto.
+ * - O Potencial Corporativo leva o aviso "É uma empresa? Veja a Lumi" (spec 5.5).
  */
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
@@ -11,32 +16,63 @@ import Topo from '../../components/layout/Topo.astro';
 import Lead from '../../components/conteudo/Lead.astro';
 import EsteiraDiagram from '../../components/conteudo/EsteiraDiagram.astro';
 import CompareTable from '../../components/conteudo/CompareTable.astro';
+import CrossFrontNotice from '../../components/conteudo/CrossFrontNotice.astro';
 import Disclaimer from '../../components/conteudo/Disclaimer.astro';
 import Faq from '../../components/conteudo/Faq.astro';
 import Atualizado from '../../components/conteudo/Atualizado.astro';
 import GlassButton from '../../components/glass/GlassButton.astro';
-import ProdutoCards from '../../components/pagina/ProdutoCards.astro';
 import CtaFinal from '../../components/pagina/CtaFinal.astro';
 import { url } from '../../lib/links';
 import { trilha } from '../../lib/trilha';
 import { pagina, tituloSeo } from '../../lib/paginas';
-import { hubs, produtosDaFrente } from '../../lib/produtos';
+import { ancoraDoProduto, hubs, produtosDaFrente } from '../../lib/produtos';
 import { linhasComparativas } from '../../lib/comparacao';
+import { caminhoDoConceito, conceitosDoProduto } from '../../lib/conceitos';
+import { formacoes } from '../../lib/formacoes';
+import { noServico } from '../../lib/schema/grafo';
+import { urlAbsolutaDoCaminho, urlInicio } from '../../lib/seo';
 
 const p = await pagina('para-voce');
 const { Content } = await render(p);
 const produtos = await produtosDaFrente('pessoal');
 const caminho = trilha([hubs.pessoal.nome, hubs.pessoal.caminho]);
 const linhas = linhasComparativas(produtos);
+const inicio = urlInicio(Astro.site);
+const urlPagina = urlAbsolutaDoCaminho(Astro.url.pathname, Astro.site);
+
+const programas = await Promise.all(
+  produtos.map(async (produto) => ({
+    produto,
+    ancora: ancoraDoProduto(produto),
+    formacao: formacoes.find((f) => f.href.endsWith(`#${ancoraDoProduto(produto)}`)),
+    etapa: produto.data.fatos.find((f) => f.rotulo === 'Etapa')?.valor,
+    conceitos: await conceitosDoProduto(produto.id),
+  })),
+);
+
+// FAQ da frente + as dos programas, sem repetir pergunta.
+const faq = [p.data.faq, ...produtos.map((x) => x.data.faq)]
+  .flat()
+  .filter((item, i, todos) => todos.findIndex((o) => o.pergunta === item.pergunta) === i);
+
+const schema = produtos.map((x) =>
+  noServico(inicio, `${urlPagina}#${ancoraDoProduto(x)}`, {
+    nome: x.data.titulo,
+    descricao: x.data.resumo,
+    frente: 'pessoal',
+  }),
+);
+const lista = (xs: string[]) =>
+  xs.length > 1 ? `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}` : (xs[0] ?? '');
 ---
 
-<Base title={tituloSeo(p)} description={p.data.resumo} trilha={caminho}>
+<Base title={tituloSeo(p)} description={p.data.resumo} trilha={caminho} schema={schema}>
   <Topo trilha={caminho}>
     <span class="eyebrow">Trabalho individual</span>
     <h1 class:list={['display', { 'titulo-longo': p.data.titulo.length > 32 }]}>{p.data.titulo}</h1>
     <Lead>{p.data.resumo}</Lead>
     <div class="acoes">
-      <GlassButton href={url('/para-voce/10s/')}>Começar pelo 10S</GlassButton>
+      <GlassButton href="#programa-10s">Começar pelo 10S</GlassButton>
       <GlassButton href={url('/contato/')} variante="secundario">
         Falar com o Hugo
       </GlassButton>
@@ -48,16 +84,54 @@ const linhas = linhasComparativas(produtos);
     <EsteiraDiagram />
   </section>
 
-  <section class="faixa secao" aria-labelledby="etapas">
-    <div class="container">
-      <h2 id="etapas">As etapas</h2>
-      <ProdutoCards produtos={produtos} />
-    </div>
-  </section>
+  {programas.map(({ produto, ancora, formacao, etapa, conceitos }, i) => (
+    <section
+      id={ancora}
+      class:list={['secao', 'programa', { faixa: i % 2 === 0 }]}
+      aria-labelledby={`${ancora}-titulo`}
+    >
+      <div
+        class:list={[
+          'container',
+          'programa__grade',
+          { 'programa__grade--imagem': formacao?.imagem },
+        ]}
+      >
+        {formacao?.imagem && (
+          <img
+            class="programa__imagem"
+            src={url(`${formacao.imagem.base}-800.webp`)}
+            srcset={`${url(`${formacao.imagem.base}-800.webp`)} 800w, ${url(`${formacao.imagem.base}-1400.webp`)} 1400w`}
+            sizes="(min-width: 60rem) 40vw, 92vw"
+            width={formacao.imagem.largura}
+            height={formacao.imagem.altura}
+            alt={formacao.imagem.alt}
+            loading="lazy"
+          />
+        )}
+        <div class="programa__texto">
+          {etapa && <span class="eyebrow">{etapa}</span>}
+          <h2 id={`${ancora}-titulo`}>{produto.data.titulo}</h2>
+          <p class="programa__descricao">{formacao?.resumo ?? produto.data.resumo}</p>
+          {conceitos.length > 0 && (
+            <p class="programa__conceitos">
+              Conceitos do Método trabalhados aqui:{' '}
+              {conceitos.map((c, j) => [
+                j > 0 && (j === conceitos.length - 1 ? ' e ' : ', '),
+                <a href={url(caminhoDoConceito(c))}>{c.data.titulo}</a>,
+              ])}
+              .
+            </p>
+          )}
+          {produto.id === 'potencial-corporativo' && <CrossFrontNotice para="empresas" />}
+        </div>
+      </div>
+    </section>
+  ))}
 
   <div class="container secao hub">
     <CompareTable
-      legenda="10S, Potencial Humano e Potencial Corporativo"
+      legenda={lista(produtos.map((x) => x.data.titulo))}
       colunas={['', ...produtos.map((x) => x.data.titulo)]}
       linhas={linhas}
     />
@@ -65,7 +139,7 @@ const linhas = linhasComparativas(produtos);
       <Content />
     </div>
     <Disclaimer />
-    <Faq itens={p.data.faq} />
+    <Faq itens={faq} />
     <Atualizado data={p.data.atualizado} />
   </div>
 
@@ -84,5 +158,51 @@ const linhas = linhasComparativas(produtos);
 
   .hub > .prose:empty {
     display: none;
+  }
+
+  /* Um programa por seção (D65): imagem à esquerda, texto à direita no desktop; empilhados no
+     celular. A âncora não fica escondida atrás do cabeçalho flutuante. */
+  .programa {
+    scroll-margin-top: 5rem;
+  }
+
+  .programa__grade {
+    display: grid;
+    gap: var(--space-6);
+    align-items: center;
+  }
+
+  @media (min-width: 60rem) {
+    .programa__grade--imagem {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: var(--space-8);
+    }
+  }
+
+  .programa__imagem {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: var(--radius-card);
+    filter: saturate(0.85);
+  }
+
+  .programa__texto h2 {
+    margin-bottom: var(--space-4);
+  }
+
+  .programa__texto > :global(*:last-child) {
+    margin-bottom: 0;
+  }
+
+  .programa__descricao {
+    font-size: var(--step-1);
+    color: var(--text);
+  }
+
+  .programa__conceitos {
+    font-size: var(--step--1);
+    color: var(--text-muted);
   }
 </style>

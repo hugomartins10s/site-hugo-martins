@@ -137,7 +137,7 @@ export function noServico(
   const pessoal = produto.frente === 'pessoal';
   return {
     '@type': 'Service',
-    '@id': `${url}#servico`,
+    '@id': url.includes('#') ? `${url}-servico` : `${url}#servico`,
     name: produto.nome,
     description: produto.descricao,
     url,

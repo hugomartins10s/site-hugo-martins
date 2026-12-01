@@ -11,13 +11,14 @@
  * E as regras de conteúdo da spec que dá para verificar no HTML (verificarRegras):
  *   - nenhuma menção à Holos (marca descontinuada, spec 3.1);
  *   - nenhum preço no JSON-LD (`offers`) enquanto preço for [?] (spec 8);
- *   - produtos da frente pessoal com o aviso legal (spec 3.6) e com a identidade Hugo Martins;
- *   - Potencial Humano e Potencial Corporativo linkam o 10S (spec 4.3);
- *   - Potencial Corporativo com "É uma empresa? Veja a Lumi" (spec 5.5);
+ *   - /para-voce/ (os três programas, D65) com o aviso legal (spec 3.6), sem a identidade Lumi e
+ *     com "É uma empresa? Veja a Lumi" na seção do Potencial Corporativo (spec 5.5);
+ *   - (regras antigas das páginas por programa ficam valendo se elas voltarem);
  *   - /para-empresas/ inteiro com a identidade Lumi e o aviso inverso (spec 5.6);
  *   - links internos obrigatórios da spec 4.3, contados só dentro do <main> (o menu e o rodapé
  *     linkam tudo e mascarariam a falta): produto → hub, os outros dois produtos, 2 a 4
- *     conceitos e /contato/; conceito → hub Método, outro conceito e um produto;
+ *     conceitos e /contato/; conceito → hub Método, outro conceito e um produto (a seção do
+ *     programa na página da frente conta, D65);
  *     post → um conceito e um produto.
  *
  * Uso: node scripts/check-seo.mjs <pasta-do-build>   (sai com 1 se houver erro)
@@ -155,6 +156,9 @@ export function verificarLigacoes(html, { arquivo }) {
     ...idsLinkados(links, 'para-voce'),
     ...idsLinkados(links, 'para-empresas'),
   ]);
+  // Os programas são seções das páginas das frentes (D65): /para-voce/#10s vira /para-voce/.
+  if (linka(links, '/para-voce/')) produtos.add('para-voce');
+  if (linka(links, '/para-empresas/')) produtos.add('para-empresas');
 
   const produto = arquivo.match(PRODUTO);
   if (produto) {
@@ -202,6 +206,14 @@ export function verificarRegras(html, { arquivo }) {
     !avisoCruzadoPara(html, '/para-empresas/')
   )
     erros.push('sem o aviso "É uma empresa? Veja a Lumi"');
+
+  if (arquivo === 'para-voce/index.html') {
+    if (!/<aside\b[^>]*aria-label="Aviso legal"/.test(html))
+      erros.push('Para você sem o aviso legal');
+    if (lumi) erros.push('Para você com a identidade Lumi');
+    if (!avisoCruzadoPara(html, '/para-empresas/'))
+      erros.push('Para você sem o aviso "É uma empresa? Veja a Lumi"');
+  }
 
   if (/^para-empresas\//.test(arquivo)) {
     if (!lumi) erros.push('página da Lumi sem data-brand="lumi"');
