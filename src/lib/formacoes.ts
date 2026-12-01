@@ -73,7 +73,7 @@ export const formacoes: Formacao[] = [
       base: '/img/formacao-potencial-corporativo',
       largura: 1400,
       altura: 939,
-      alt: 'Um grupo de pessoas trabalha junto numa horta já crescida, colhendo e conversando ao lado de um muro de pedra',
+      alt: 'A horta virou negócio: canteiros organizados, uma loja de hortifrúti com caminhão de entrega e a família na frente, com pessoas trabalhando nos canteiros ao fundo',
     },
   },
 ];
