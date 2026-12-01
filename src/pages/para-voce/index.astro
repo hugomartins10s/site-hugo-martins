@@ -3,8 +3,8 @@
  * Para você (spec 5.3), página única da frente pessoal (D65): os três programas são seções
  * desta página (#programa-10s, #potencial-humano, #potencial-corporativo), não páginas próprias.
  *
- * Ordem: parágrafo-resposta, esteira, um bloco por programa (imagem, nome da seção e slogan
- * (D66), nome do produto, descrição, conceitos
+ * Ordem: parágrafo-resposta, esteira, um bloco por programa (título da seção; imagem; nome do
+ * produto, aplicação em uma linha e descrição, D67; conceitos
  * do Método), a tabela 10S × Potencial Humano × Potencial Corporativo (spec 7.1), aviso legal
  * (spec 3.6) e a FAQ da frente com as dos três programas.
  * - A descrição é a do card da Home (lib/formacoes.ts, texto do Jonathan, D61); sem ela, o resumo
@@ -91,6 +91,11 @@ const lista = (xs: string[]) =>
       class:list={['secao', 'programa', { faixa: i % 2 === 0 }]}
       aria-labelledby={`${ancora}-titulo`}
     >
+      {/* Título da seção (D67): cabeçalho próprio, separado do produto. */}
+      <div class="container programa__cabeca">
+        {etapa && <span class="eyebrow">{etapa}</span>}
+        <h2 id={`${ancora}-titulo`}>{formacao?.secao ?? produto.data.titulo}</h2>
+      </div>
       <div
         class:list={[
           'container',
@@ -111,10 +116,9 @@ const lista = (xs: string[]) =>
           />
         )}
         <div class="programa__texto">
-          {etapa && <span class="eyebrow">{etapa}</span>}
-          <h2 id={`${ancora}-titulo`}>{formacao?.secao ?? produto.data.titulo}</h2>
-          {formacao?.slogan && <p class="programa__slogan">{formacao.slogan}</p>}
+          {/* Produto: nome, aplicação em uma linha, descrição (D67). */}
           {formacao?.secao && <h3 class="programa__produto">{produto.data.titulo}</h3>}
+          {formacao?.slogan && <p class="programa__slogan">{formacao.slogan}</p>}
           <p class="programa__descricao">{formacao?.resumo ?? produto.data.resumo}</p>
           {conceitos.length > 0 && (
             <p class="programa__conceitos">
@@ -191,28 +195,29 @@ const lista = (xs: string[]) =>
     filter: saturate(0.85);
   }
 
-  .programa__texto h2 {
-    margin-bottom: var(--space-3);
+  /* Título da seção: cabeçalho acima de imagem e produto (D67). */
+  .programa__cabeca {
+    margin-bottom: var(--space-6);
   }
 
-  /* A seção tem nome próprio (D66); o slogan explica, e o produto vem logo abaixo. */
+  .programa__cabeca h2 {
+    margin: 0;
+    font-size: var(--step-4);
+  }
+
+  /* O produto: nome em destaque, a aplicação em uma linha logo abaixo, depois a descrição. */
+  .programa__produto {
+    margin: 0 0 var(--space-2);
+    font-size: var(--step-3);
+  }
+
   .programa__slogan {
     margin-bottom: var(--space-5);
     font-family: var(--font-display);
-    font-size: var(--step-2);
+    font-size: var(--step-1);
     font-style: italic;
-    line-height: 1.35;
+    line-height: 1.4;
     color: var(--text-strong);
-  }
-
-  .programa__produto {
-    margin-bottom: var(--space-2);
-    font-family: var(--font-ui);
-    font-size: 0.8125rem;
-    font-weight: 650;
-    letter-spacing: var(--tracking-rotulo);
-    text-transform: uppercase;
-    color: var(--eyebrow);
   }
 
   .programa__texto > :global(*:last-child) {

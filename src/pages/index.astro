@@ -107,7 +107,7 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     </div>
   </section>
 
-  {/* As formações em cards de Liquid Glass (D60): imagem > nome > descrição > Saber mais. */}
+  {/* As formações abertas, sem card (D68): título da seção; imagem e produto lado a lado. */}
   <section class="secao tema-navy navy-profundo formacoes" aria-labelledby="formacoes">
     <div class="container">
       <div class="secao__cabeca">
@@ -116,27 +116,30 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
       </div>
       <ul class="formacoes__lista">
         {formacoes.map((f) => (
-          <li class="vidro vidro--painel formacao">
-            {f.imagem && (
-              <img
-                class="formacao__imagem"
-                src={url(`${f.imagem.base}-800.webp`)}
-                srcset={`${url(`${f.imagem.base}-800.webp`)} 800w, ${url(`${f.imagem.base}-1400.webp`)} 1400w`}
-                sizes="(min-width: 60rem) 30rem, 92vw"
-                width={f.imagem.largura}
-                height={f.imagem.altura}
-                alt={f.imagem.alt}
-                loading="lazy"
-              />
-            )}
-            <div class="formacao__corpo">
-              <h3 class="formacao__nome">{f.secao}</h3>
-              <p class="formacao__slogan">{f.slogan}</p>
-              <p class="formacao__produto">{f.nome}</p>
-              <p class="formacao__resumo">{f.resumo}</p>
-              <GlassButton href={url(f.href)}>
-                Saber mais sobre {f.nome === '10S' ? 'o 10S' : `o ${f.nome}`}
-              </GlassButton>
+          <li class="formacoes__item">
+            {/* Título da seção, fora do card: não é o nome do produto (D67). */}
+            <h3 class="formacoes__titulo">{f.secao}</h3>
+            <div class="formacao">
+              {f.imagem && (
+                <img
+                  class="formacao__imagem"
+                  src={url(`${f.imagem.base}-800.webp`)}
+                  srcset={`${url(`${f.imagem.base}-800.webp`)} 800w, ${url(`${f.imagem.base}-1400.webp`)} 1400w`}
+                  sizes="(min-width: 60rem) 36rem, 92vw"
+                  width={f.imagem.largura}
+                  height={f.imagem.altura}
+                  alt={f.imagem.alt}
+                  loading="lazy"
+                />
+              )}
+              <div class="formacao__corpo">
+                <p class="formacao__nome">{f.nome}</p>
+                <p class="formacao__slogan">{f.slogan}</p>
+                <p class="formacao__resumo">{f.resumo}</p>
+                <GlassButton href={url(f.href)} tamanho="grande">
+                  Saber mais sobre {f.nome === '10S' ? 'o 10S' : `o ${f.nome}`}
+                </GlassButton>
+              </div>
             </div>
           </li>
         ))}
@@ -326,10 +329,7 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     margin: 0;
   }
 
-  /* Formações em cards de Liquid Glass (D60). O vidro precisa de algo atrás para refratar:
-     a faixa navy ganha duas luzes (azul e teal) por trás dos cards. Os fallbacks do .vidro
-     (glass.css) valem aqui: sólido sem backdrop-filter, opaco com menos transparência ou mais
-     contraste, cores do sistema no modo de alto contraste. */
+  /* Faixa navy das formações, com duas luzes suaves (azul e teal) ao fundo. */
   .formacoes {
     position: relative;
     overflow: hidden;
@@ -340,80 +340,71 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
 
   .formacoes__lista {
     display: grid;
-    gap: var(--space-5);
+    gap: var(--space-9);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  /* Card: a imagem encosta nas bordas do card (o card recorta os cantos) e o texto ocupa o
-     resto, com respiro. Celular: imagem em cima, texto embaixo. Desktop: imagem à esquerda na
-     altura toda do card, texto à direita centralizado na vertical (D62). */
-  .formacao {
-    display: grid;
-    overflow: hidden;
-    padding: 0;
+  /* Formações abertas, sem card (D68): cada uma ocupa a largura toda. Título da seção em cima;
+     embaixo, imagem e produto lado a lado no desktop (alternando o lado), empilhados no
+     celular. O produto: nome, aplicação em uma linha, descrição e botão (D67). */
+  .formacoes__titulo {
+    margin: 0 0 var(--space-5);
+    padding-bottom: var(--space-4);
+    font-size: var(--step-3);
+    color: var(--text-strong);
+    border-bottom: 1px solid var(--line);
   }
 
-  /* A imagem apoia, não protagoniza: um pouco apagada (D59). */
+  .formacao {
+    display: grid;
+    gap: var(--space-6);
+    align-items: center;
+  }
+
   .formacao__imagem {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 5 / 2;
+    aspect-ratio: 4 / 3;
     object-fit: cover;
-    filter: saturate(0.8);
-    opacity: 0.92;
-  }
-
-  .formacao__corpo {
-    padding: var(--space-5) var(--space-5) var(--space-6);
+    border-radius: var(--radius-card);
+    filter: saturate(0.85);
   }
 
   .formacao__nome {
     margin: 0 0 var(--space-3);
-    font-size: var(--step-3);
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    line-height: 1.1;
+    color: var(--text-strong);
   }
 
-  /* O nome do card é o da seção (D66); o slogan explica e o produto vem logo abaixo. */
   .formacao__slogan {
-    margin-bottom: var(--space-4);
+    margin-bottom: var(--space-5);
     font-family: var(--font-display);
-    font-size: var(--step-1);
+    font-size: var(--step-2);
     font-style: italic;
     line-height: 1.4;
     color: var(--text-strong);
   }
 
-  .formacao__produto {
-    margin-bottom: var(--space-2);
-    font-size: 0.8125rem;
-    font-weight: 650;
-    letter-spacing: var(--tracking-rotulo);
-    text-transform: uppercase;
-    color: var(--eyebrow);
-  }
-
   .formacao__resumo {
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-6);
+    font-size: var(--step-1);
+    line-height: 1.6;
     color: var(--text);
   }
 
   @media (min-width: 60rem) {
     .formacao {
-      grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);
-      align-items: stretch;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-8);
     }
 
-    .formacao__imagem {
-      height: 100%;
-      min-height: 15rem;
-      aspect-ratio: auto;
-    }
-
-    .formacao__corpo {
-      align-self: center;
-      padding: var(--space-6) var(--space-7);
+    .formacoes__item:nth-child(even) .formacao__imagem {
+      order: 2;
     }
   }
 
