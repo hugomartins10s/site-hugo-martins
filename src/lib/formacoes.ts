@@ -1,6 +1,10 @@
 /**
- * As três formações da frente pessoal, para os cards da Home (D58, D60). Os resumos são o texto
- * que o Jonathan enviou em 27/11/2026, palavra por palavra (D61). Não parafrasear.
+ * As três formações da frente pessoal, para os cards da Home e as seções de /para-voce/.
+ * - `secao`: o nome da seção que apresenta o produto (não é o nome do produto), escolhido pelo
+ *   Jonathan em 01/12/2026 (D66).
+ * - `slogan`: uma linha que explica a seção; rascunho do Claude a pedido do Jonathan (D66),
+ *   para revisão.
+ * - `resumo`: texto do Jonathan, palavra por palavra (D61). Não parafrasear.
  */
 
 export type Imagem = {
@@ -12,6 +16,11 @@ export type Imagem = {
 };
 
 export type Formacao = {
+  /** Nome da seção que apresenta o produto (D66). */
+  secao: string;
+  /** Linha explicativa abaixo do nome da seção (D66). */
+  slogan: string;
+  /** Nome do produto. */
   nome: string;
   href: string;
   resumo: string;
@@ -23,6 +32,8 @@ export type Formacao = {
 
 export const formacoes: Formacao[] = [
   {
+    secao: 'Terapia intensiva',
+    slogan: 'Dez sessões individuais e profundas para quem chegou ao limite.',
     nome: '10S',
     href: '/para-voce/#programa-10s',
     resumo:
@@ -36,6 +47,8 @@ export const formacoes: Formacao[] = [
     },
   },
   {
+    secao: 'Destravando seu potencial humano',
+    slogan: 'O autoconhecimento levado para casa, para a família e para quem está à sua volta.',
     nome: 'Potencial Humano',
     href: '/para-voce/#potencial-humano',
     resumo:
@@ -49,6 +62,8 @@ export const formacoes: Formacao[] = [
     },
   },
   {
+    secao: 'Transformando Potencial em Potência',
+    slogan: 'O autoconhecimento levado para o trabalho, a carreira e a liderança.',
     nome: 'Potencial Corporativo',
     href: '/para-voce/#potencial-corporativo',
     resumo:

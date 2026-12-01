@@ -130,7 +130,9 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
               />
             )}
             <div class="formacao__corpo">
-              <h3 class="formacao__nome">{f.nome}</h3>
+              <h3 class="formacao__nome">{f.secao}</h3>
+              <p class="formacao__slogan">{f.slogan}</p>
+              <p class="formacao__produto">{f.nome}</p>
               <p class="formacao__resumo">{f.resumo}</p>
               <GlassButton href={url(f.href)}>
                 Saber mais sobre {f.nome === '10S' ? 'o 10S' : `o ${f.nome}`}
@@ -371,6 +373,25 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
   .formacao__nome {
     margin: 0 0 var(--space-3);
     font-size: var(--step-3);
+  }
+
+  /* O nome do card é o da seção (D66); o slogan explica e o produto vem logo abaixo. */
+  .formacao__slogan {
+    margin-bottom: var(--space-4);
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-style: italic;
+    line-height: 1.4;
+    color: var(--text-strong);
+  }
+
+  .formacao__produto {
+    margin-bottom: var(--space-2);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    letter-spacing: var(--tracking-rotulo);
+    text-transform: uppercase;
+    color: var(--eyebrow);
   }
 
   .formacao__resumo {

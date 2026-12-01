@@ -1,7 +1,7 @@
 ---
 titulo: Aviso legal
 legal: true
-resumo: 'O trabalho de Hugo Martins é de desenvolvimento pessoal e profissional. Não é tratamento médico nem psicológico, não faz diagnóstico e não substitui o acompanhamento de profissionais de saúde.'
+resumo: 'O trabalho de Hugo Martins é terapêutico e de desenvolvimento pessoal e profissional. Não é tratamento médico, não faz diagnóstico médico e não substitui o acompanhamento médico ou psiquiátrico.'
 atualizado: 2026-11-25
 ---
 
