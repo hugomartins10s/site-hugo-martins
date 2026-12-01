@@ -1,58 +1,55 @@
 /**
- * O que o trabalho de Hugo Martins ajuda a resolver, para a Home (D52). A Home fala de problemas,
- * não de produto: quem compra, a esteira e os formatos ficam nas páginas de cada frente.
+ * "Você se identifica com alguma dessas histórias?" (D69): o que a pessoa sente ou está passando
+ * quando procura o Hugo, em primeira pessoa, para ela se reconhecer. Substitui a lista de temas
+ * da D52, que o Jonathan achou vaga.
  *
- * Cada linha é montada com as palavras das fontes, sem acrescentar ideia nova (spec 6.3); o
- * campo `fonte` diz de onde saiu. Revisão do Hugo: P39. Mudou lá, mude aqui.
+ * As frases são rascunho do Claude, a pedido do Jonathan, apoiadas em: a descrição dos três
+ * produtos (D61), o manual de conhecimento autoral (camaleões sociais, padrões que se repetem,
+ * jogos de poder) e o perfil de quem procura o Hugo descrito pelo Jonathan em 01/12 (chega à beira
+ * do colapso). Sem promessa de cura e sem sintoma médico. Revisão do Hugo: P39.
+ *
+ * Os grupos seguem as três seções da frente pessoal (D66) e levam à seção de cada uma.
  */
 
-export type Problema = {
-  titulo: string;
-  texto: string;
-  /** De onde saiu, para a revisão (P39). */
-  fonte: string;
+export type Grupo = {
+  /** Onde a dor aparece. */
+  onde: string;
+  /** Seção da frente pessoal que trata disso (D66). */
+  secao: string;
+  href: string;
+  dores: string[];
 };
 
-/** Na vida da pessoa (frente pessoal: 10S, Potencial Humano, Potencial Corporativo). */
-export const naVida: Problema[] = [
+export const grupos: Grupo[] = [
   {
-    titulo: 'O que pesa',
-    texto: 'Expurgar o que pesa, se entender e situar o momento de vida.',
-    fonte: 'Chamada do 10S (produtos/pessoal/10s.md)',
+    onde: 'Dentro de você',
+    secao: 'Terapia intensiva',
+    href: '/para-voce/#programa-10s',
+    dores: [
+      'Cheguei ao meu limite.',
+      'Carrego um peso que não sei explicar de onde vem.',
+      'Reajo de um jeito que depois nem eu reconheço.',
+      'Os mesmos problemas se repetem. Só mudam as pessoas.',
+    ],
   },
   {
-    titulo: 'Camaleões sociais',
-    texto: 'Mudar de cor, opinião e personalidade conforme o ambiente, para garantir aprovação.',
-    fonte: 'Manual de conhecimento autoral, 3 (Os Camaleões Sociais)',
+    onde: 'Em casa e no convívio',
+    secao: 'Destravando seu potencial humano',
+    href: '/para-voce/#potencial-humano',
+    dores: [
+      'Em casa, a conversa virou briga ou silêncio.',
+      'Vivo me moldando para ser aceito e já não sei quem eu sou.',
+      'Tem gente à minha volta que me esgota.',
+    ],
   },
   {
-    titulo: 'Casa, família e convívio',
-    texto: 'A vida pessoal e social, onde o lado transpessoal do trabalho ganha corpo.',
-    fonte: 'Chamada do Potencial Humano (produtos/pessoal/potencial-humano.md)',
-  },
-  {
-    titulo: 'Sua carreira',
-    texto: 'Relações na empresa, dinâmicas de poder, área certa, ajustes de carreira.',
-    fonte: 'Chamada do Potencial Corporativo (produtos/pessoal/potencial-corporativo.md)',
-  },
-];
-
-/** Na empresa (frente Lumi). */
-export const naEmpresa: Problema[] = [
-  {
-    titulo: 'Jogos de poder',
-    texto:
-      'O Cobrador, o Lamentoso, o Adulador, o Inquiridor: perfis que drenam a energia de quem está em volta.',
-    fonte: 'Manual de identidade verbal, 3 (Vampirismo Energético e Jogos de Poder)',
-  },
-  {
-    titulo: 'O que o corpo diz',
-    texto: 'O corpo sempre denuncia a mentira por incongruência.',
-    fonte: 'Manual de conhecimento autoral, 1 (Inviabilidade do Fingimento Cinésico)',
-  },
-  {
-    titulo: 'Equipes e liderança',
-    texto: 'Equipes de alta performance e liderança de alta performance.',
-    fonte: 'Nomes dos treinamentos da Lumi (spec 3.1)',
+    onde: 'No trabalho',
+    secao: 'Transformando Potencial em Potência',
+    href: '/para-voce/#potencial-corporativo',
+    dores: [
+      'Estou perdendo para os jogos de poder da empresa.',
+      'Não sei se estou na área certa.',
+      'Tenho um time e não sei como conduzir.',
+    ],
   },
 ];
