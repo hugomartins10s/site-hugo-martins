@@ -5,7 +5,7 @@
  * quando estiverem em empresa.json. Formações ficam fora até a P05. Foto: P08.
  * A pergunta-guia e a trajetória vêm do Markdown (pendentes até a entrevista, spec 13).
  */
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Topo from '../../components/layout/Topo.astro';
 import Lead from '../../components/conteudo/Lead.astro';
@@ -24,25 +24,20 @@ import { frases } from '../../lib/frases';
 
 const p = await pagina('hugo-martins');
 const { Content } = await render(p);
-const { pessoa, livro } = empresa;
+const { pessoa } = empresa;
 const caminho = trilha([pessoa.nome, '/hugo-martins/']);
 const inicio = urlInicio(Astro.site);
 const urlPagina = urlAbsolutaDoCaminho(Astro.url.pathname, Astro.site);
 
-// O que criou (spec 3.2), com link quando a página existe. O Reiki da Alma ganha link na fase 4.
-const conceitos = await getCollection('conceitos');
+// O que criou (spec 3.2), com link quando a página existe.
 const paginaDe: Record<string, string | undefined> = {
   'Programa 10S': '/para-voce/10s/',
-  'Reiki da Alma': conceitos.some((c) => c.id === 'reiki-da-alma')
-    ? '/metodo/reiki-da-alma/'
-    : undefined,
 };
 
 const fatos = [
   { rotulo: 'Nome completo', valor: pessoa.nomeCompleto },
   { rotulo: 'Atuação', valor: pessoa.descricao },
   { rotulo: 'Criou', valor: pessoa.criacoes.join(', ') },
-  { rotulo: 'Livro', valor: `${livro.titulo} (${livro.editora})` },
   ...(pessoa.cidadeBase ? [{ rotulo: 'Cidade-base', valor: pessoa.cidadeBase }] : []),
   ...(pessoa.atuaDesde ? [{ rotulo: 'Atua desde', valor: String(pessoa.atuaDesde) }] : []),
 ];
@@ -73,9 +68,6 @@ const fatos = [
         {pessoa.criacoes.map((c) => (
           <li>{paginaDe[c] ? <a href={url(paginaDe[c]!)}>{c}</a> : c}</li>
         ))}
-        <li>
-          O livro <a href={url(livro.caminho)}>{livro.titulo}</a>, pela {livro.editora}
-        </li>
       </ul>
     </div>
   </div>

@@ -28,15 +28,8 @@ const schema = z
       descricao: z.string(),
       areas: z.array(z.string()).min(1),
       criacoes: z.array(z.string()).min(1),
-      comecouPor: z.string(),
       cidadeBase: z.string().optional(),
       atuaDesde: z.number().int().optional(),
-    }),
-    livro: z.object({
-      titulo: z.string(),
-      editora: z.string(),
-      isbnEbook: z.string(),
-      caminho: z.string().startsWith('/'),
     }),
     contato: z.object({
       whatsapp: z.string().regex(/^\+\d{12,13}$/),

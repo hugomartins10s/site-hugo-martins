@@ -21,7 +21,6 @@ export function ids(inicio: string) {
     org: `${inicio}#org`,
     hugo: `${inicio}#hugo`,
     lumi: `${inicio}#lumi`,
-    livro: `${inicio}#livro`,
     metodo: `${inicio}#metodo`,
   };
 }
@@ -147,29 +146,6 @@ export function noServico(
     audience: pessoal
       ? { '@type': 'Audience', audienceType: 'Pessoas' }
       : { '@type': 'BusinessAudience', audienceType: 'Empresas' },
-  };
-}
-
-/**
- * O livro (`#livro`). O e-ISBN é da edição digital, então vai num `workExample` com
- * bookFormat EBook, e o nó principal representa a obra. Idioma: português (sem fixar a variante).
- */
-export function noLivro(inicio: string, paginaLivro: string, descricao: string): No {
-  const { livro } = empresa;
-  return {
-    '@type': 'Book',
-    '@id': ids(inicio).livro,
-    name: livro.titulo,
-    description: descricao,
-    url: paginaLivro,
-    author: { '@id': ids(inicio).hugo },
-    publisher: { '@type': 'Organization', name: livro.editora },
-    inLanguage: 'pt',
-    workExample: {
-      '@type': 'Book',
-      bookFormat: 'https://schema.org/EBook',
-      isbn: livro.isbnEbook,
-    },
   };
 }
 

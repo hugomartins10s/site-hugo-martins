@@ -18,7 +18,7 @@ import { produtosDaFrente } from '../../lib/produtos';
 const p = await pagina('imprensa');
 const { Content } = await render(p);
 const caminho = trilha(['Imprensa', '/imprensa/']);
-const { pessoa, livro, marcas } = empresa;
+const { pessoa, marcas } = empresa;
 const pessoais = await produtosDaFrente('pessoal');
 const treinamentos = await produtosDaFrente('empresas');
 const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
@@ -27,7 +27,6 @@ const fatos = [
   { rotulo: 'Nome', valor: `${pessoa.nome} (${pessoa.nomeCompleto})` },
   { rotulo: 'Atuação', valor: pessoa.descricao },
   { rotulo: 'Criou', valor: lista(pessoa.criacoes) },
-  { rotulo: 'Livro', valor: `${livro.titulo} (${livro.editora}, e-ISBN ${livro.isbnEbook})` },
   { rotulo: 'Empresa', valor: empresa.nome },
   {
     rotulo: 'Frente pessoal',

@@ -140,7 +140,7 @@ test('ligações: produto completo passa', () => {
     '/para-voce/10s/',
     '/para-voce/potencial-corporativo/',
     '/metodo/jogos-de-poder/',
-    '/metodo/reiki-da-alma/',
+    '/metodo/metacognicao/',
     '/contato/',
   ]
     .map(a)

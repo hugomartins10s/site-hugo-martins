@@ -77,8 +77,6 @@ const conceitos = defineCollection({
     produtosRelacionados: z
       .array(reference('produtos'))
       .min(1, 'Todo conceito linka os produtos onde é trabalhado (spec 4.3).'),
-    /** Liga o conceito ao livro nas leituras relacionadas (ex.: Reiki da Alma). */
-    livro: z.boolean().default(false),
     lote: z.union([z.literal(1), z.literal(2)]),
     fatos: z.array(fato).default([]),
     faq: z.array(perguntaResposta).default([]),
@@ -116,7 +114,7 @@ const faq = defineCollection({
   }),
 });
 
-// Páginas avulsas (Home, hubs, Hugo Martins, livro, contato, FAQ, imprensa, legais). As legais não
+// Páginas avulsas (Home, hubs, Hugo Martins, contato, FAQ, imprensa, legais). As legais não
 // respondem a uma pergunta: o `resumo` delas é a descrição da página e pode ter menos de 40 palavras.
 const paginas = defineCollection({
   loader: glob({ base: './src/content/paginas', pattern: '**/*.{md,mdx}' }),
@@ -128,7 +126,7 @@ const paginas = defineCollection({
       resumo: z.string(),
       legal: z.boolean().default(false),
       fatos: z.array(fato).default([]),
-      /** Links externos verificados (ex.: onde comprar o livro, P21). Vazio = bloco oculto. */
+      /** Links externos verificados (ex.: lojas). Vazio = bloco oculto. */
       lojas: z.array(z.object({ nome: z.string(), url: z.url() })).default([]),
       faq: z.array(perguntaResposta).default([]),
       atualizado: z.coerce.date(),

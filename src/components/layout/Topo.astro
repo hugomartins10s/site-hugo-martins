@@ -9,7 +9,7 @@ interface Props {
   trilha?: ItemTrilha[];
   class?: string;
   /** Centro (padrão, D63): o topo só tem texto e fica no eixo da página. Esquerda: quando há
-   * imagem ao lado (Home, livro). */
+   * imagem ao lado (Home). */
   alinhamento?: 'centro' | 'esquerda';
 }
 const { trilha, class: extra, alinhamento = 'centro' } = Astro.props;

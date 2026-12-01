@@ -1,8 +1,8 @@
 ---
 titulo: Quem é Hugo Martins
-tituloSeo: 'Quem é Hugo Martins: história, método e livro'
+tituloSeo: 'Quem é Hugo Martins: história e método'
 pergunta: Quem é Hugo Martins (10S)?
-resumo: 'Hugo Martins, nome completo Hugo David Santos Martins, é terapeuta e formador, especializado em comportamento humano, linguagem não verbal e reprogramação mental e emocional. Começou pelo Reiki e criou o Reiki da Alma, o Programa 10S e o Liderança para a Mudança. É autor do livro Reiki, uma Viagem à Alma, publicado pela Editora Viseu.'
+resumo: 'Hugo Martins, nome completo Hugo David Santos Martins, é terapeuta e formador, especializado em comportamento humano, linguagem não verbal e reprogramação mental e emocional. Criou o Programa 10S e o Liderança para a Mudança. Seu trabalho, o Desenvolvimento de Potencial Humano, tem duas frentes: para pessoas e, com a Lumi – Soluções Integradas, para empresas.'
 atualizado: 2026-11-25
 ---
 

@@ -27,9 +27,7 @@ import {
   vizinhos,
   type Conceito,
 } from '../../lib/conceitos';
-import { empresa } from '../../lib/empresa';
 import { url } from '../../lib/links';
-import { pagina } from '../../lib/paginas';
 import { caminhoDoPost, postsOrdenados } from '../../lib/posts';
 import { noMetodo, nosConceito } from '../../lib/schema/grafo';
 import { urlAbsolutaDoCaminho, urlInicio } from '../../lib/seo';
@@ -55,7 +53,6 @@ const tema = await getEntry(d.tema);
 const produtos = await getEntries(d.produtosRelacionados);
 const proximos = vizinhos(conceito, todos);
 const posts = (await postsOrdenados((p) => p.data.tema.id === d.tema.id)).slice(0, 3);
-const livroPagina = d.livro ? await pagina('livro') : undefined;
 
 const caminho = trilha(['Método', '/metodo/'], [d.titulo, caminhoDoConceito(conceito)]);
 const inicio = urlInicio(Astro.site);
@@ -94,13 +91,8 @@ const schema = [...nosConceito(inicio, urlPagina, d), noMetodo(inicio, urlMetodo
     <div class="container conceito__relacionados">
       <h2 id="relacionados">Leituras relacionadas</h2>
       <ConceitoCards conceitos={proximos} eyebrow={() => 'Método'} />
-      {(posts.length > 0 || livroPagina) && (
+      {posts.length > 0 && (
         <div class="grade">
-          {livroPagina && (
-            <Card titulo={empresa.livro.titulo} href={url(empresa.livro.caminho)} eyebrow="O livro">
-              <p>{livroPagina.data.resumo}</p>
-            </Card>
-          )}
           {posts.map((post) => (
             <Card
               titulo={post.data.titulo}
