@@ -58,7 +58,7 @@ export const formacoes: Formacao[] = [
       base: '/img/formacao-potencial-humano',
       largura: 1400,
       altura: 939,
-      alt: 'O mesmo homem prepara o terreno já limpo, com terra adubada, sacos de adubo e bandejas de mudas prontas para plantar',
+      alt: 'Uma família, o homem, uma mulher e uma criança, planta mudas juntos num terreno limpo e adubado, ao lado de canteiros já crescidos',
     },
   },
   {
