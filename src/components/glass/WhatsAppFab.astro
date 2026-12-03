@@ -48,10 +48,20 @@ import WhatsApp from '../icones/WhatsApp.astro';
     border-radius: 50%;
   }
 
+  /* No celular e no tablet, fica acima da barra de abas (D71), menor. */
+  @media (max-width: 67.99rem) {
+    .fab {
+      right: max(var(--space-3), env(safe-area-inset-right));
+      bottom: calc(max(var(--space-3), env(safe-area-inset-bottom)) + 66px + var(--space-3));
+      width: 52px;
+      height: 52px;
+    }
+  }
+
   /* No celular, sobe para não cobrir a barra de CTA fixa */
   @media (max-width: 47.99rem) {
     :global(body:has(.cta-fixa)) .fab {
-      bottom: calc(max(var(--space-4), env(safe-area-inset-bottom)) + 76px);
+      bottom: calc(max(var(--space-3), env(safe-area-inset-bottom)) + 66px + 76px);
     }
   }
 </style>

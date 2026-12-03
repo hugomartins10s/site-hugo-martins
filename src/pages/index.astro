@@ -106,12 +106,6 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
           Falar com o Hugo
         </GlassButton>
       </div>
-      <p class="dores__empresa">
-        É uma empresa?{' '}
-        <a class="link-seta" href={url('/para-empresas/')}>
-          Conheça os treinamentos da {empresa.marcas.empresas.nome}
-        </a>
-      </p>
     </div>
   </section>
 
@@ -578,10 +572,6 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     margin: 0;
   }
 
-  .dores__empresa {
-    margin: var(--space-6) 0 0;
-    color: var(--text-muted);
-  }
 
   .inicio__resumo {
     padding-bottom: var(--space-8);

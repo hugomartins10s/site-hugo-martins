@@ -1,0 +1,390 @@
+---
+/**
+ * Barra de abas flutuante, embaixo, no celular e no tablet (D71): pílula de vidro no estilo das
+ * abas do iPhone, com ícone e rótulo. Substitui o botão "Menu" do topo nessas telas; o topo fica
+ * só com a marca.
+ *
+ * - Abas: Início, Para você, Empresas, Hugo e Mais. "Mais" abre, de baixo para cima, a folha com o
+ *   menu inteiro (frentes com os programas, Método, Blog) e os botões de contato e WhatsApp.
+ * - Funciona sem JS: as abas são links e "Mais" é um <details>. O JS só fecha a folha com Esc,
+ *   com toque fora e ao tocar num link dela (as âncoras da mesma página não recarregam).
+ * - O vidro fica numa camada própria (.abas__vidro): backdrop-filter no contêiner prenderia a
+ *   folha (position: fixed) dentro dele.
+ * - [data-vidro-auto]: escura sobre áreas navy, clara sobre o papel, como o cabeçalho (D50).
+ */
+import navegacao from '../../data/navegacao.json';
+import { linkWhatsApp } from '../../lib/empresa';
+import { frenteDoItem } from '../../lib/frentes';
+import { url } from '../../lib/links';
+import GlassButton from './GlassButton.astro';
+import WhatsApp from '../icones/WhatsApp.astro';
+
+const atual = Astro.url.pathname;
+const inicio = url('/');
+const ativa = (href: string) =>
+  href === '/' ? atual === inicio : atual === url(href) || atual.startsWith(url(href));
+
+const abas = [
+  { rotulo: 'Início', href: '/', icone: 'inicio' },
+  { rotulo: 'Para você', href: '/para-voce/', icone: 'pessoa' },
+  { rotulo: 'Empresas', href: '/para-empresas/', icone: 'empresa' },
+  { rotulo: 'Hugo', href: '/hugo-martins/', icone: 'hugo' },
+] as const;
+---
+
+<nav class="abas tema-navy" data-vidro-auto data-abas aria-label="Principal (celular)">
+  <div class="abas__barra" data-vidro-medida>
+    <div class="abas__vidro vidro glass--lente" aria-hidden="true"></div>
+    <ul class="abas__lista">
+      {abas.map((aba) => (
+        <li>
+          <a
+            class="abas__aba"
+            href={url(aba.href)}
+            aria-current={ativa(aba.href) ? 'page' : undefined}
+          >
+            {aba.icone === 'hugo' ? (
+              <span
+                class="abas__icone abas__icone--marca"
+                style={`--marca: url('${url('/brand/hugo-martins-submarca.webp')}')`}
+                aria-hidden="true"
+              />
+            ) : (
+              <svg class="abas__icone" viewBox="0 0 24 24" aria-hidden="true">
+                {aba.icone === 'inicio' && (
+                  <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />
+                )}
+                {aba.icone === 'pessoa' && (
+                  <>
+                    <circle cx="12" cy="8" r="3.6" />
+                    <path d="M4.8 20c.8-3.6 3.6-5.6 7.2-5.6s6.4 2 7.2 5.6" />
+                  </>
+                )}
+                {aba.icone === 'empresa' && (
+                  <>
+                    <path d="M5 20V5.5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1V20M14 9.5h4a1 1 0 0 1 1 1V20M3.5 20h17" />
+                    <path d="M8 8h3M8 11.5h3M8 15h3M16.5 13h0M16.5 16h0" />
+                  </>
+                )}
+              </svg>
+            )}
+            <span class="abas__rotulo">{aba.rotulo}</span>
+          </a>
+        </li>
+      ))}
+      <li>
+        <details class="abas__mais" data-abas-mais>
+          <summary class="abas__aba">
+            <svg class="abas__icone abas__icone--mais" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="5.5" cy="12" r="1.4" />
+              <circle cx="12" cy="12" r="1.4" />
+              <circle cx="18.5" cy="12" r="1.4" />
+            </svg>
+            <svg class="abas__icone abas__icone--fechar" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+            </svg>
+            <span class="abas__rotulo abas__rotulo--mais">Mais</span>
+            <span class="abas__rotulo abas__rotulo--fechar">Fechar</span>
+          </summary>
+          <div class="abas__folha vidro vidro--painel vidro--denso">
+            <ul class="abas__folha-lista">
+              {navegacao.principal.map((item) => {
+                const frente = frenteDoItem(item.href);
+                return (
+                  <li class:list={[item.filhos && 'abas__folha-grupo']}>
+                    <a
+                      class="abas__folha-link"
+                      href={url(item.href)}
+                      aria-current={atual === url(item.href) ? 'page' : undefined}
+                    >
+                      {item.rotulo}
+                    </a>
+                    {frente && <p class="abas__folha-quem">{frente.quem}</p>}
+                    {item.filhos && (
+                      <ul class="abas__folha-filhos">
+                        {item.filhos.map((filho) => (
+                          <li>
+                            <a href={url(filho.href)}>{filho.rotulo}</a>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <div class="abas__folha-acoes">
+              <GlassButton href={url(navegacao.cta.href)} tamanho="grande">
+                {navegacao.cta.rotulo}
+              </GlassButton>
+              <GlassButton
+                href={linkWhatsApp()}
+                variante="secundario"
+                tamanho="grande"
+                rel="noopener"
+                target="_blank"
+              >
+                <WhatsApp tamanho={20} />
+                WhatsApp
+              </GlassButton>
+            </div>
+          </div>
+        </details>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<script>
+  // Aprimoramento: Esc, toque fora e toque num link da folha fecham o "Mais".
+  const mais = document.querySelector<HTMLDetailsElement>('[data-abas-mais]');
+  if (mais) {
+    const fechar = () => mais.removeAttribute('open');
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mais.open) {
+        fechar();
+        mais.querySelector('summary')?.focus();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (mais.open && e.target instanceof Node && !mais.contains(e.target)) fechar();
+    });
+    mais.querySelectorAll('.abas__folha a').forEach((a) => a.addEventListener('click', fechar));
+  }
+</script>
+
+<style>
+  /* Mesma moldura Hugo Martins do cabeçalho, nos dois modos do vidro. */
+  :root .abas {
+    --font-display: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+    --font-body: 'Source Sans 3', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-ui: var(--font-body);
+    --eyebrow: var(--hm-navy);
+    --focus: var(--hm-navy);
+    --tint-bg: linear-gradient(135deg, rgba(14, 20, 60, 0.92), rgba(0, 5, 35, 0.88));
+    --tint-bg-hover: linear-gradient(135deg, rgba(26, 34, 82, 0.94), rgba(0, 5, 35, 0.9));
+    --tint-text: #ffffff;
+    --tint-border: rgba(0, 5, 35, 0.6);
+    --tint-opaco: var(--hm-navy);
+    font-family: var(--font-body);
+  }
+
+  :root .abas.tema-navy {
+    --eyebrow: var(--hm-teal);
+    --focus: var(--hm-cyan);
+    --tint-bg: linear-gradient(135deg, rgba(243, 240, 232, 0.96), rgba(243, 240, 232, 0.88));
+    --tint-bg-hover: linear-gradient(135deg, #fff, rgba(243, 240, 232, 0.94));
+    --tint-text: var(--hm-navy);
+    --tint-border: rgba(255, 255, 255, 0.5);
+    --tint-opaco: var(--creme);
+  }
+
+  .abas {
+    display: none;
+  }
+
+  @media (max-width: 67.99rem) {
+    .abas {
+      position: fixed;
+      inset: auto 0 max(var(--space-3), env(safe-area-inset-bottom));
+      z-index: var(--z-nav);
+      display: block;
+      pointer-events: none;
+    }
+
+    .abas__barra {
+      position: relative;
+      width: min(100% - 2 * var(--space-3), 30rem);
+      margin-inline: auto;
+      padding: 6px;
+      color: var(--text-strong);
+      pointer-events: auto;
+    }
+
+    .abas__vidro {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: var(--radius-pill);
+    }
+
+    .abas__lista {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .abas__aba {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 54px;
+      padding: 6px 2px;
+      border-radius: var(--radius-pill);
+      color: var(--text-muted);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      line-height: 1.1;
+      text-decoration: none;
+      cursor: pointer;
+      list-style: none;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        color var(--dur-1) var(--ease),
+        background var(--dur-1) var(--ease),
+        transform var(--dur-1) var(--ease);
+    }
+
+    .abas__aba::-webkit-details-marker {
+      display: none;
+    }
+
+    .abas__aba:active {
+      transform: scale(0.94);
+    }
+
+    .abas__aba:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+
+    /* Aba atual e "Mais" aberto: pílula interna, como no iOS. */
+    .abas__aba[aria-current='page'],
+    .abas__mais[open] > .abas__aba {
+      color: var(--text-strong);
+      background: color-mix(in srgb, var(--text-strong) 10%, transparent);
+    }
+
+    .abas__aba[aria-current='page'] .abas__icone {
+      color: var(--eyebrow);
+    }
+
+    .abas__icone {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .abas__icone--mais {
+      fill: currentColor;
+      stroke: none;
+    }
+
+    /* A marca do Hugo (o cérebro) como ícone, na cor do texto. */
+    .abas__icone--marca {
+      display: block;
+      background: currentColor;
+      mask: var(--marca) center / contain no-repeat;
+    }
+
+    .abas__rotulo {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .abas__icone--fechar,
+    .abas__rotulo--fechar,
+    .abas__mais[open] .abas__icone--mais,
+    .abas__mais[open] .abas__rotulo--mais {
+      display: none;
+    }
+
+    .abas__mais[open] .abas__icone--fechar,
+    .abas__mais[open] .abas__rotulo--fechar {
+      display: block;
+    }
+
+    /* ---------- Folha do "Mais": sobe de baixo, acima da barra ---------- */
+
+    .abas__folha {
+      position: fixed;
+      left: max(var(--space-3), calc((100% - 30rem) / 2));
+      right: max(var(--space-3), calc((100% - 30rem) / 2));
+      bottom: calc(max(var(--space-3), env(safe-area-inset-bottom)) + 66px + var(--space-2));
+      max-height: calc(100dvh - 11rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: var(--space-5);
+      color: var(--text-strong);
+      pointer-events: auto;
+      animation: folha-sobe var(--dur-2) var(--ease);
+    }
+
+    @keyframes folha-sobe {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+    }
+
+    .abas__folha ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .abas__folha-lista > li {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .abas__folha-grupo {
+      padding-bottom: var(--space-4);
+    }
+
+    .abas__folha-link {
+      display: flex;
+      align-items: center;
+      min-height: 52px;
+      font-family: var(--font-display);
+      font-size: 1.375rem;
+      color: var(--text-strong);
+      text-decoration: none;
+    }
+
+    .abas__folha-link[aria-current='page'] {
+      color: var(--eyebrow);
+    }
+
+    .abas__folha-quem {
+      margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+      font-size: 0.9375rem;
+      color: var(--text-muted);
+    }
+
+    .abas__folha-filhos a {
+      display: flex;
+      align-items: center;
+      min-height: var(--tap);
+      padding-left: var(--space-4);
+      border-left: 1px solid var(--line-strong);
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .abas__folha-filhos a:hover {
+      border-left-color: var(--eyebrow);
+      color: var(--text-strong);
+    }
+
+    .abas__folha-acoes {
+      display: grid;
+      gap: var(--space-3);
+      margin-top: var(--space-5);
+    }
+
+    :global(html:has(.abas__mais[open])) {
+      overflow: hidden;
+    }
+  }
+</style>

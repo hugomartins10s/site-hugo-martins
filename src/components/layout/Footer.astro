@@ -118,10 +118,11 @@ const ano = new Date().getFullYear();
     font-size: 0.875rem;
   }
 
-  /* no celular, espaço para o botão flutuante de WhatsApp não cobrir a linha legal */
-  @media (max-width: 54rem) {
+  /* No celular e no tablet, espaço para a barra de abas (D71) e o botão de WhatsApp acima
+     dela não cobrirem a linha legal. */
+  @media (max-width: 67.99rem) {
     .rodape {
-      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+      padding-bottom: calc(170px + env(safe-area-inset-bottom));
     }
   }
 
