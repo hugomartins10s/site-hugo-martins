@@ -23,6 +23,7 @@ import CadeiaDestino from '../components/conteudo/CadeiaDestino.astro';
 import { frases } from '../lib/frases';
 import { faixas, frasesDaPessoa } from '../lib/problemas';
 import { formacoes } from '../lib/formacoes';
+import EsteiraFormacoes from '../components/pagina/EsteiraFormacoes.astro';
 import FormacaoSecao from '../components/pagina/FormacaoSecao.astro';
 import { ancoraDoProduto, produtosDaFrente } from '../lib/produtos';
 import { conceitosDoProduto } from '../lib/conceitos';
@@ -79,6 +80,15 @@ const formacoesComProduto = (
     }),
   )
 ).filter((x) => x !== undefined);
+/** As etapas da esteira (D92): o 10S, de entrada, e os dois ramos, com o fato "Etapa" de cada. */
+const etapasDaEsteira = formacoesComProduto.map(({ formacao, produto }) => ({
+  id: produto.id,
+  nome: formacao.nome,
+  href: formacao.href,
+  etapa: produto.data.fatos.find((x) => x.rotulo === 'Etapa')?.valor,
+}));
+const entradaDaEsteira = etapasDaEsteira.find((e) => e.id === '10s');
+const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
 const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
 ---
 
@@ -176,10 +186,17 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
 
   {/* As formações (D68, D73): cada uma numa seção de cor própria, com esteira, gráfico e ficha. */}
   <section id="para-voce" class="tema-navy formacoes" aria-labelledby="formacoes">
-    <div class="container formacoes__cabeca">
-      <span class="eyebrow">Para você</span>
-      <h2 id="formacoes">As formações</h2>
-      <p class="formacoes__intro">{paraVoce.data.resumo}</p>
+    {/* D91: a abertura fica num cinza claro, separada das formações em navy logo abaixo. */}
+    <div class="formacoes__abertura">
+      <div class="container formacoes__cabeca">
+        <div>
+          <span class="eyebrow">Para você</span>
+          <h2 id="formacoes">As formações</h2>
+          <p class="formacoes__intro">{paraVoce.data.resumo}</p>
+        </div>
+        {/* D92: o esquema da esteira fica aqui (saiu das seções de cada formação). */}
+        {entradaDaEsteira && <EsteiraFormacoes entrada={entradaDaEsteira} ramos={ramosDaEsteira} />}
+      </div>
     </div>
     {formacoesComProduto.map(({ formacao, produto }, i) => (
       <FormacaoSecao formacao={formacao} produto={produto} indice={i} />
@@ -465,13 +482,35 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     margin: 0;
   }
 
-  /* Abertura das formações: no mesmo navy da primeira (Terapia intensiva), que vem colada. */
+  /* Fundo navy das formações (o aviso no fim fica nele); a abertura tem o cinza dela (D91). */
   .formacoes {
     background: #000523;
   }
 
+  /* Abertura em cinza claro (D91): os papéis de cor voltam ao conjunto claro só aqui dentro. */
+  .formacoes__abertura {
+    --text: #2b3044;
+    --text-strong: var(--hm-navy);
+    --text-muted: #5b6178;
+    --eyebrow: var(--teal-escuro);
+    --line: rgba(0, 5, 35, 0.1);
+    --line-strong: rgba(0, 5, 35, 0.24);
+    --focus: var(--hm-navy);
+    padding-block: var(--space-9);
+    background: #e8eaee;
+    color: var(--text);
+  }
+
   .formacoes__cabeca {
-    padding-top: var(--space-9);
+    display: grid;
+    gap: var(--space-8);
+    align-items: center;
+  }
+
+  @media (min-width: 60rem) {
+    .formacoes__cabeca {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    }
   }
 
   .formacoes__cabeca h2 {
@@ -615,10 +654,6 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
   .faqs {
     display: grid;
     gap: var(--space-8);
-  }
-
-  .formacoes :global(.formacao-secao:first-of-type) {
-    padding-top: var(--space-7);
   }
 
   /* Identificação (D70): só as frases, correndo em faixas de sentidos alternados; as pontas somem

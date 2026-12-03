@@ -82,6 +82,14 @@ export const pares: Par[] = [
   { nome: 'Link hover teal escuro · papel', texto: '#00707d', fundo: '#f6f4ef', minimo: 4.5 },
   { nome: 'Link hover teal escuro · faixa', texto: '#00707d', fundo: '#efece5', minimo: 4.5 },
   { nome: 'Foco navy · papel (gráfico)', texto: '#000523', fundo: '#f6f4ef', minimo: 3 },
+  // Abertura das formações, no cinza claro (D91).
+  { nome: 'Texto · cinza das formações', texto: '#2b3044', fundo: '#e8eaee', minimo: 4.5 },
+  {
+    nome: 'Rótulo teal escuro · cinza das formações',
+    texto: '#00707d',
+    fundo: '#e8eaee',
+    minimo: 4.5,
+  },
   // Topo navy
   { nome: 'Navy · texto · fundo', texto: '#c9ccd6', fundo: '#000523', minimo: 4.5 },
   { nome: 'Navy · texto · superfície 2', texto: '#c9ccd6', fundo: '#0e1438', minimo: 4.5 },

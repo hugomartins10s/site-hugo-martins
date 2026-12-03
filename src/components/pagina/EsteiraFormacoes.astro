@@ -1,0 +1,182 @@
+---
+/**
+ * Esquema da esteira das formações (D92), na abertura em cinza claro de "As formações": o 10S
+ * primeiro e, dele, os dois ramos (Potencial Humano e Potencial Corporativo, na ordem da prioridade de cada pessoa).
+ * Cada etapa é um link para a seção dela, logo abaixo. Substitui o bloco "Onde fica no caminho"
+ * que cada seção tinha. Só HTML e CSS (funciona sem JS).
+ *
+ * Os rótulos pequenos vêm do fato "Etapa" de cada produto; "conforme a sua prioridade" repete a regra da
+ * spec 3.1, já dita no texto da abertura.
+ */
+interface Etapa {
+  nome: string;
+  href: string;
+  etapa?: string;
+}
+interface Props {
+  entrada: Etapa;
+  ramos: Etapa[];
+}
+const { entrada, ramos } = Astro.props;
+---
+
+<figure class="esteira">
+  <figcaption class="sr-only">
+    O caminho das formações: {entrada.nome} primeiro; depois {ramos.map((r) => r.nome).join(' e ')},
+    conforme a prioridade de cada pessoa.
+  </figcaption>
+  <div class="esteira__desenho">
+    <div class="esteira__etapa">
+      <a class="esteira__no esteira__no--entrada" href={entrada.href}>
+        {entrada.nome}
+      </a>
+      {entrada.etapa && <span class="esteira__nota">{entrada.etapa}</span>}
+    </div>
+    <span class="esteira__garfo" aria-hidden="true"></span>
+    <div class="esteira__ramos">
+      {ramos.map((r) => (
+        <a class="esteira__no" href={r.href}>
+          {r.nome}
+        </a>
+      ))}
+      <span class="esteira__nota esteira__nota--ramos" aria-hidden="true">
+        Conforme a sua prioridade
+      </span>
+    </div>
+  </div>
+</figure>
+
+<style>
+  .esteira {
+    --no-alto: 3.5rem;
+    --no-largo: 10.5rem;
+    --vao: var(--space-3);
+    margin: 0;
+  }
+
+  .esteira__desenho {
+    display: grid;
+    grid-template-columns: auto 3.5rem auto;
+    justify-content: center;
+    align-items: start;
+  }
+
+  .esteira__etapa {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    /* Alinha o 10S com o meio dos dois ramos. */
+    padding-top: calc((var(--no-alto) + var(--vao)) / 2);
+  }
+
+  .esteira__ramos {
+    display: grid;
+    gap: var(--vao);
+    justify-items: center;
+  }
+
+  .esteira__no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--no-largo);
+    height: var(--no-alto);
+    padding: 0 0.9em;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.7);
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--text-strong);
+    text-decoration: none;
+    transition:
+      background var(--dur-2) var(--ease),
+      border-color var(--dur-2) var(--ease),
+      transform var(--dur-2) var(--ease);
+  }
+
+  .esteira__no:hover {
+    border-color: var(--teal-escuro);
+    background: #ffffff;
+  }
+
+  .esteira__no:active {
+    transform: translateY(1px);
+  }
+
+  .esteira__no:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  .esteira__no--entrada {
+    border-color: var(--hm-navy);
+    background: var(--hm-navy);
+    color: #ffffff;
+  }
+
+  .esteira__no--entrada:hover {
+    border-color: var(--hm-navy);
+    background: #0e1438;
+  }
+
+  /* Garfo: sai do meio do 10S e abre para os dois ramos. */
+  .esteira__garfo {
+    position: relative;
+    height: calc(2 * var(--no-alto) + var(--vao));
+  }
+
+  .esteira__garfo::before,
+  .esteira__garfo::after {
+    content: '';
+    position: absolute;
+    border-color: color-mix(in srgb, var(--hm-navy) 40%, transparent);
+    border-style: solid;
+  }
+
+  .esteira__garfo::before {
+    left: 4px;
+    width: calc(50% - 4px);
+    top: 50%;
+    border-width: 1px 0 0;
+  }
+
+  .esteira__garfo::after {
+    left: 50%;
+    right: 4px;
+    top: calc(var(--no-alto) / 2);
+    bottom: calc(var(--no-alto) / 2);
+    border-width: 1px 0 1px 1px;
+  }
+
+  .esteira__nota {
+    font-family: var(--font-ui);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: var(--tracking-rotulo);
+    text-transform: uppercase;
+    color: var(--eyebrow);
+  }
+
+  .esteira__nota--ramos {
+    margin-top: var(--space-1);
+  }
+
+  @media (max-width: 30rem) {
+    .esteira {
+      --no-largo: 8.25rem;
+      --no-alto: 3.25rem;
+    }
+
+    .esteira__desenho {
+      grid-template-columns: auto 2.25rem auto;
+    }
+
+    .esteira__no {
+      font-size: 0.8125rem;
+    }
+  }
+</style>
