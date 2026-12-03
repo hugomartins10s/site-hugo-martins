@@ -9,11 +9,13 @@ import type { Frase } from '../../lib/frases';
 interface Props {
   frase: Frase;
   class?: string;
+  /** Frase e nome centrados (D105, na Home). */
+  centro?: boolean;
 }
-const { frase, class: extra } = Astro.props;
+const { frase, class: extra, centro = false } = Astro.props;
 ---
 
-<figure class:list={['frase', extra]}>
+<figure class:list={['frase', { 'frase--centro': centro }, extra]}>
   <blockquote class="frase__citacao">
     <p>
       {frase.texto
@@ -82,6 +84,26 @@ const { frase, class: extra } = Astro.props;
   }
 
   .frase__autor::before {
+    content: '';
+    width: 1.75rem;
+    height: 1px;
+    background: currentColor;
+  }
+
+  /* Centrada (D105): a aspa, a frase e o nome no meio, com o filete dos dois lados do nome. */
+  .frase--centro {
+    text-align: center;
+  }
+
+  .frase--centro .frase__citacao p {
+    margin-inline: auto;
+  }
+
+  .frase--centro .frase__autor {
+    justify-content: center;
+  }
+
+  .frase--centro .frase__autor::after {
     content: '';
     width: 1.75rem;
     height: 1px;

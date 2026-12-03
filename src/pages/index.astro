@@ -20,7 +20,7 @@ import GlassButton from '../components/glass/GlassButton.astro';
 import CtaFinal from '../components/pagina/CtaFinal.astro';
 import FraseHugo from '../components/conteudo/FraseHugo.astro';
 import CadeiaDestino from '../components/conteudo/CadeiaDestino.astro';
-import { frases } from '../lib/frases';
+import { frases, textoDaBiologia } from '../lib/frases';
 import { faixas, frasesDaPessoa } from '../lib/problemas';
 import { formacoes } from '../lib/formacoes';
 import EsteiraFormacoes from '../components/pagina/EsteiraFormacoes.astro';
@@ -206,10 +206,20 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     </div>
   </section>
 
-  <section class="secao tema-navy navy-profundo inicio__voz" aria-labelledby="hugo">
-    <div class="container">
-      <FraseHugo frase={frases.biologia} />
+  {/* D105: a frase da biologia em destaque, centrada, com o texto da psicossomática embaixo. */}
+  <section class="secao tema-navy navy-profundo inicio__voz" aria-label="Escute a biologia">
+    <div class="container inicio__voz-miolo">
+      <FraseHugo frase={frases.biologia} centro />
+      <div class="inicio__voz-texto">
+        {textoDaBiologia.map((p) => (
+          <p>{p}</p>
+        ))}
+      </div>
     </div>
+  </section>
+
+  {/* D105: Quem é Hugo Martins numa seção própria, logo abaixo da frase. */}
+  <section class="secao tema-navy inicio__hugo-secao" aria-labelledby="hugo">
     <div class="container inicio__hugo">
       <div>
         <span class="eyebrow">{pessoa.atuacao}</span>
@@ -826,12 +836,46 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     margin-bottom: var(--space-5);
   }
 
+  /* D105: a frase centrada e o texto embaixo, numa coluna de leitura. */
+  .inicio__voz-miolo {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-7);
+  }
+
+  .inicio__voz-texto {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 44rem;
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--line);
+    text-align: center;
+  }
+
+  .inicio__voz-texto p {
+    margin: 0;
+    font-size: var(--step-1);
+    line-height: 1.65;
+    color: var(--text);
+    text-wrap: pretty;
+  }
+
+  /* No celular, o texto longo centrado fica difícil de ler: alinhado à esquerda. */
+  @media (max-width: 40rem) {
+    .inicio__voz-texto {
+      text-align: left;
+    }
+  }
+
+  /* Quem é Hugo Martins: seção própria, num navy um pouco mais claro que o da frase. */
+  .inicio__hugo-secao {
+    background: #0b1238;
+    border-top: 1px solid var(--line);
+  }
+
   .inicio__hugo {
     display: grid;
     gap: var(--space-5) var(--space-8);
-    margin-top: var(--space-8);
-    padding-top: var(--space-7);
-    border-top: 1px solid var(--line);
   }
 
   @media (min-width: 60rem) {
