@@ -4,12 +4,23 @@
  *
  * Texto do Jonathan, 03/12/2026, palavra por palavra (D70). Não parafrasear. Substitui o rascunho
  * do Claude em três grupos (D69).
+ * As dez primeiras frases são também do Jonathan, 03/12/2026, palavra por palavra (D104).
  *
  * Na Home, as frases correm em três faixas, em sentidos alternados. A ordem aqui é a de leitura;
  * `faixas` só reparte a lista.
  */
 
 export const frasesDaPessoa: string[] = [
+  'Eu não posso.',
+  'Eu nunca consigo.',
+  'Sou inútil.',
+  'A vida é uma bosta.',
+  'Não tenho dinheiro.',
+  'Comigo é sempre assim.',
+  'Melhor não incomodar.',
+  'Nem sei o que eu quero.',
+  'Amanhã eu começo.',
+  'Não tive oportunidade.',
   'Não sou bom o suficiente.',
   'Eu não mereço.',
   'Sou um fracasso.',
