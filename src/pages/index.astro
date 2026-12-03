@@ -73,9 +73,9 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
 
   {/* Identificação (D69, D70): as frases que a pessoa repete para si, correndo em faixas. */}
   <section class="secao" aria-labelledby="resolve">
-    <div class="container secao__cabeca">
-      <h2 id="resolve">Você se identifica com alguma dessas histórias?</h2>
-    </div>
+    {/* Título fora da tela a pedido do Jonathan (D70): as frases falam por si; fica para leitor
+        de tela e para a ordem de títulos da página. */}
+    <h2 id="resolve" class="sr-only">Você se identifica com alguma dessas histórias?</h2>
     {/* Três faixas em sentidos alternados, só com CSS (funciona sem JS). Cada faixa repete a
         lista três vezes para emendar sem buraco; as cópias ficam fora da leitura de tela. Com
         movimento reduzido, as faixas param e as frases quebram em linhas. */}
