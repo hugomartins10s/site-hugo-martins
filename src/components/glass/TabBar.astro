@@ -21,8 +21,14 @@ import WhatsApp from '../icones/WhatsApp.astro';
 
 const atual = Astro.url.pathname;
 const inicio = url('/');
-const ativa = (href: string) =>
-  href === '/' ? atual === inicio : atual === url(href) || atual.startsWith(url(href));
+const secaoDe = (href: string) => href.match(/^\/#([a-z0-9-]+)$/)?.[1];
+// D118: as abas das frentes (seções da Home) ficam ativas nas páginas filhas delas; na Home, o
+// script do menu (GlassNav) marca a aba da seção que está na tela.
+const ativa = (href: string) => {
+  const secao = secaoDe(href);
+  if (secao) return atual.startsWith(url(`/${secao}/`));
+  return href === '/' ? atual === inicio : atual === url(href) || atual.startsWith(url(href));
+};
 
 const abas = [
   { rotulo: 'Início', href: '/', icone: 'inicio' },
@@ -42,6 +48,7 @@ const abas = [
             class="abas__aba"
             href={url(aba.href)}
             aria-current={ativa(aba.href) ? 'page' : undefined}
+            data-secao-nav={aba.href === '/' ? 'inicio' : secaoDe(aba.href)}
           >
             {aba.icone === 'hugo' ? (
               <span
