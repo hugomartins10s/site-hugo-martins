@@ -72,7 +72,7 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
   </Topo>
 
   {/* Identificação (D69, D70): as frases que a pessoa repete para si, correndo em faixas. */}
-  <section class="secao" aria-labelledby="resolve">
+  <section class="secao identificacao" aria-labelledby="resolve">
     {/* Título fora da tela a pedido do Jonathan (D70): as frases falam por si; fica para leitor
         de tela e para a ordem de títulos da página. */}
     <h2 id="resolve" class="sr-only">Você se identifica com alguma dessas histórias?</h2>
@@ -416,6 +416,15 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
 
   /* Identificação (D70): frases em cápsulas, correndo em faixas de sentidos alternados sobre um
      fundo hachurado; as pontas somem num esmaecido. */
+  /* As faixas encostam no fim do topo azul, sem respiro (pedido do Jonathan). */
+  .identificacao {
+    padding-top: 0;
+  }
+
+  .identificacao .frases {
+    border-top: 0;
+  }
+
   .frases {
     position: relative;
     display: grid;
