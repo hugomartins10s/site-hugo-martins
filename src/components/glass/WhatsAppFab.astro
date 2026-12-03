@@ -29,6 +29,7 @@ import WhatsApp from '../icones/WhatsApp.astro';
     color: var(--text-strong);
     transition:
       transform var(--dur-1) var(--ease),
+      opacity var(--dur-2) var(--ease),
       box-shadow var(--dur-2) var(--ease),
       background var(--dur-2) var(--ease);
   }
@@ -55,6 +56,17 @@ import WhatsApp from '../icones/WhatsApp.astro';
       bottom: calc(max(var(--space-3), env(safe-area-inset-bottom)) + 66px + var(--space-3));
       width: 52px;
       height: 52px;
+    }
+
+    /* Durante o passeio do cérebro e da árvore, o botão de WhatsApp fica embaixo do mapa
+       (D95); o flutuante sai para não cobrir o botão. */
+    :global(body:has(.is-passeando)) .fab {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.85);
+      transition:
+        opacity var(--dur-2) var(--ease),
+        transform var(--dur-2) var(--ease);
     }
   }
 

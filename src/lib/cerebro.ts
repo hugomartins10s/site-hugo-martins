@@ -17,7 +17,7 @@ const B = 262; // meia altura de cada metade
 const A = 270; // largura de cada metade
 const MARGEM = 24; // distância mínima dos nós até a borda
 
-type P = { x: number; y: number };
+export type P = { x: number; y: number };
 export type Lado = 'esq' | 'dir';
 
 export type NoCerebro = P & {
@@ -30,20 +30,33 @@ export type NoCerebro = P & {
   conceito?: string;
 };
 
-export type Aresta = { d: string; tema: string | null; ponte: boolean; pulso: number | null };
+export type Aresta = {
+  d: string;
+  tema: string | null;
+  ponte: boolean;
+  pulso: number | null;
+  /** Galho da árvore (D90): ligação grossa do tronco até o núcleo do tema. */
+  galho?: boolean;
+};
+
+/** Formas de fundo do desenho (metades do cérebro; copa, tronco e raízes da árvore). */
+export type Silhueta = { d: string; classe: string };
 
 export type Rotulo = {
   tema: string;
   nome: string;
   total: number;
+  /** De que lado do desenho fica o rótulo. */
   lado: Lado;
+  /** Cor do tema: 'esq' = central, 'dir' = apoio. */
+  cor: Lado;
   x: number;
   y: number;
   guia: string;
 };
 
 /** PRNG pequeno e determinístico (mulberry32). */
-function aleatorio(semente: string) {
+export function aleatorio(semente: string) {
   let s = 0;
   for (const c of semente) s = (Math.imul(s, 31) + c.charCodeAt(0)) | 0;
   return () => {
@@ -82,7 +95,7 @@ function contorno(lado: Lado): P[] {
 }
 
 /** Caminho suave (Catmull-Rom → Bézier) pelo contorno, fechado pela fissura. */
-function caminho(pts: P[]): string {
+export function caminho(pts: P[]): string {
   const f = (n: number) => n.toFixed(1);
   let d = `M${f(pts[0]!.x)} ${f(pts[0]!.y)}`;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -120,7 +133,7 @@ function folgado(p: P, poly: P[]) {
   return true;
 }
 
-function area(poly: P[]) {
+export function area(poly: P[]) {
   let s = 0;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++)
     s += (poly[j]!.x + poly[i]!.x) * (poly[j]!.y - poly[i]!.y);
@@ -128,14 +141,19 @@ function area(poly: P[]) {
 }
 
 /** N pontos bem espalhados dentro do contorno (repulsão simples a partir de pontos aleatórios). */
-function espalha(n: number, poly: P[], rnd: () => number): P[] {
+export function espalha(
+  n: number,
+  poly: P[],
+  rnd: () => number,
+  faixa = { cy: CY, y0: CY - B, y1: CY + B },
+): P[] {
   const xs = poly.map((p) => p.x);
   const x0 = Math.min(...xs);
   const x1 = Math.max(...xs);
-  const centro = { x: (x0 + x1) / 2, y: CY };
+  const centro = { x: (x0 + x1) / 2, y: faixa.cy };
   const pts: P[] = [];
   while (pts.length < n) {
-    const p = { x: x0 + rnd() * (x1 - x0), y: CY - B + rnd() * 2 * B };
+    const p = { x: x0 + rnd() * (x1 - x0), y: faixa.y0 + rnd() * (faixa.y1 - faixa.y0) };
     if (folgado(p, poly)) pts.push(p);
   }
   const D = Math.sqrt(area(poly) / n) * 0.98;
@@ -169,7 +187,7 @@ function espalha(n: number, poly: P[], rnd: () => number): P[] {
 }
 
 /** Ligação reta em 0° e 45°, como trilha de circuito impresso. */
-function circuito(a: P, b: P) {
+export function circuito(a: P, b: P) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const f = (n: number) => n.toFixed(1);
@@ -179,7 +197,7 @@ function circuito(a: P, b: P) {
 }
 
 /** Ligação curva, orgânica. */
-function curva(a: P, b: P, k: number) {
+export function curva(a: P, b: P, k: number) {
   const mx = (a.x + b.x) / 2;
   const my = (a.y + b.y) / 2;
   const dx = b.x - a.x;
@@ -196,7 +214,7 @@ function ponte(a: P, b: P) {
 }
 
 /** x do contorno na altura y, do lado de fora. */
-function bordaNaAltura(poly: P[], y: number, lado: Lado) {
+export function bordaNaAltura(poly: P[], y: number, lado: Lado) {
   let melhor = lado === 'esq' ? MEIO : MEIO;
   for (let i = 0; i < poly.length - 1; i++) {
     const a = poly[i]!;
@@ -207,6 +225,48 @@ function bordaNaAltura(poly: P[], y: number, lado: Lado) {
     }
   }
   return melhor;
+}
+
+/** Quebra o rótulo em linhas de até `max` caracteres. */
+export function linhas(texto: string, max = 15): string[] {
+  const out: string[] = [];
+  for (const p of texto.split(' ')) {
+    const ult = out.at(-1);
+    if (ult !== undefined && (ult + ' ' + p).length <= max) out[out.length - 1] = `${ult} ${p}`;
+    else out.push(p);
+  }
+  return out;
+}
+
+/** Altura de um rótulo: as linhas do nome mais a da contagem, 19 unidades cada. */
+const alturaDe = (r: Rotulo) => (linhas(r.nome).length + 1) * 19;
+
+/**
+ * Rótulos fora do desenho, nas margens (x = 182 e W − 182), sem encavalar (folga de 46 unidades
+ * entre centros, ou mais se os rótulos forem altos), cada um com uma guia tracejada do núcleo
+ * até ele.
+ */
+export function posicionaRotulos(rotulos: Rotulo[], nos: NoCerebro[], borda: (lado: Lado) => P[]) {
+  for (const lado of ['esq', 'dir'] as const) {
+    const meus = rotulos.filter((r) => r.lado === lado).sort((a, b) => a.y - b.y);
+    const folga = (a: Rotulo, b: Rotulo) => Math.max(46, (alturaDe(a) + alturaDe(b)) / 2 + 10);
+    meus.forEach((r, k) => {
+      const ant = meus[k - 1];
+      r.y = Math.max(r.y, 28, ant ? ant.y + folga(ant, r) : 0);
+    });
+    for (let k = meus.length - 1; k >= 0; k--) {
+      const prox = meus[k + 1];
+      meus[k]!.y = Math.min(meus[k]!.y, H - 70, prox ? prox.y - folga(meus[k]!, prox) : H);
+    }
+    for (const r of meus) {
+      const hub = nos.find((n) => n.hub && n.tema === r.tema)!;
+      const x = bordaNaAltura(borda(lado), hub.y, lado);
+      const fora = lado === 'esq' ? x - 10 : x + 10;
+      const ponta = lado === 'esq' ? 182 : W - 182;
+      r.x = ponta + (lado === 'esq' ? -8 : 8);
+      r.guia = `M${hub.x.toFixed(1)} ${hub.y.toFixed(1)}H${fora.toFixed(1)}L${ponta} ${r.y.toFixed(1)}`;
+    }
+  }
 }
 
 export function desenhaCerebro(produtoId: string) {
@@ -269,6 +329,7 @@ export function desenhaCerebro(produtoId: string) {
         nome: t.nome,
         total: t.ferramentas.length,
         lado,
+        cor: lado,
         x: hub.x,
         y: hub.y,
         guia: '',
@@ -332,29 +393,14 @@ export function desenhaCerebro(produtoId: string) {
     if (k % 3 === 0) a.pulso = Number(((k * 0.61) % 5).toFixed(2));
   });
 
-  // Rótulos fora do cérebro, sem encavalar (folga mínima de 46 unidades).
-  for (const lado of ['esq', 'dir'] as const) {
-    const meus = rotulos.filter((r) => r.lado === lado).sort((a, b) => a.y - b.y);
-    meus.forEach((r, k) => {
-      const ant = meus[k - 1];
-      r.y = Math.max(r.y, 28, ant ? ant.y + 46 : 0);
-    });
-    for (let k = meus.length - 1; k >= 0; k--) {
-      const prox = meus[k + 1];
-      meus[k]!.y = Math.min(meus[k]!.y, H - 70, prox ? prox.y - 46 : H);
-    }
-    for (const r of meus) {
-      const hub = nos.find((n) => n.hub && n.tema === r.tema)!;
-      const borda = bordaNaAltura(contornos[lado], hub.y, lado);
-      const fora = lado === 'esq' ? borda - 10 : borda + 10;
-      const ponta = lado === 'esq' ? 182 : W - 182;
-      r.x = ponta + (lado === 'esq' ? -8 : 8);
-      r.guia = `M${hub.x.toFixed(1)} ${hub.y.toFixed(1)}H${fora.toFixed(1)}L${ponta} ${r.y.toFixed(1)}`;
-    }
-  }
+  posicionaRotulos(rotulos, nos, (lado) => contornos[lado]);
 
+  const silhuetas: Silhueta[] = [
+    { d: caminho(contornos.esq), classe: 'cerebro__metade cerebro__metade--esq' },
+    { d: caminho(contornos.dir), classe: 'cerebro__metade cerebro__metade--dir' },
+  ];
   return {
-    contornos: { esq: caminho(contornos.esq), dir: caminho(contornos.dir) },
+    silhuetas,
     nos,
     arestas,
     rotulos,
