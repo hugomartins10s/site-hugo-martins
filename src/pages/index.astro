@@ -88,7 +88,6 @@ const etapasDaEsteira = formacoesComProduto.map(({ formacao, produto }) => ({
 }));
 const entradaDaEsteira = etapasDaEsteira.find((e) => e.id === '10s');
 const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
-const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
 ---
 
 <Base title={tituloSeo(p)} description={p.data.resumo}>
@@ -279,23 +278,8 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     </div>
   </section>
 
-  {/* D105/D112: Quem é Hugo Martins numa seção própria, depois de Para empresas. */}
-  <section class="secao tema-navy inicio__hugo-secao" aria-labelledby="hugo">
-    <div class="container inicio__hugo">
-      <div>
-        <span class="eyebrow">{pessoa.atuacao}</span>
-        <h2 id="hugo">Quem é Hugo Martins</h2>
-      </div>
-      <div class="inicio__hugo-texto">
-        <p class="inicio__hugo-destaque">Criou {lista(pessoa.criacoes.map((c) => `o ${c}`))}.</p>
-        <p class="secao__pe">
-          <a class="link-seta" href={url('/hugo-martins/')}>
-            Quem é Hugo Martins: história e método
-          </a>
-        </p>
-      </div>
-    </div>
-  </section>
+  {/* D129: "Quem é Hugo Martins" saiu por enquanto; volta quando chegarem as informações
+      sobre o Hugo (P49). */}
 
   {/* Perguntas frequentes (D74): todas aqui; as da Lumi com a identidade dela. */}
   {/* D121: perguntas frequentes em abas, uma por assunto. */}
@@ -810,33 +794,5 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
       padding-left: var(--space-6);
       border-left: 1px solid var(--line);
     }
-  }
-
-  /* Quem é Hugo Martins: seção própria, num navy um pouco mais claro que o da frase. */
-  .inicio__hugo-secao {
-    background: #0b1238;
-    border-top: 1px solid var(--line);
-  }
-
-  .inicio__hugo {
-    display: grid;
-    gap: var(--space-5) var(--space-8);
-  }
-
-  @media (min-width: 60rem) {
-    .inicio__hugo {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-    }
-  }
-
-  .inicio__hugo-texto p {
-    max-width: var(--measure);
-  }
-
-  .inicio__hugo-destaque {
-    font-family: var(--font-display);
-    font-size: var(--step-2);
-    line-height: 1.3;
-    color: var(--text-strong);
   }
 </style>
