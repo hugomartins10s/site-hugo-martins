@@ -123,15 +123,25 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
           </div>
         </div>
       </div>
-      {/* Foto do Hugo com as três sombras (D54): sem o fundo branco, apoiada na borda de baixo. */}
+      {/* D132: foto do Hugo sem as três sombras, apoiada na borda de baixo, com o cérebro da marca
+          translúcido atrás (D54 trocava o fundo branco pelas sombras). */}
       <div class="inicio__foto">
         <img
+          class="inicio__cerebro"
+          src={url('/brand/hugo-martins-cerebro.webp')}
+          width="720"
+          height="707"
+          alt=""
+          aria-hidden="true"
+        />
+        <img
+          class="inicio__retrato"
           src={url('/img/hugo-martins-hero.webp')}
           srcset={`${url('/img/hugo-martins-hero-480.webp')} 480w, ${url('/img/hugo-martins-hero.webp')} 727w`}
           sizes="(min-width: 60rem) 36vw, 86vw"
           width="727"
           height="748"
-          alt="Hugo Martins sorrindo, de blazer caramelo e camisa azul, com três sombras de pessoas atrás dele"
+          alt="Hugo Martins sorrindo, de blazer caramelo e camisa azul"
           fetchpriority="high"
         />
       </div>
@@ -358,15 +368,21 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
     width: min(86vw, 26rem);
   }
 
-  /* Luz azul atrás do Hugo: é ela que deixa as sombras da foto visíveis sobre o navy (D54). */
-  .inicio__foto::before {
-    content: '';
+  /* D132: o cérebro da marca atrás do Hugo, translúcido, um pouco maior que a foto e centrado na
+     altura da cabeça. É decorativo (sem texto alternativo). */
+  .inicio__cerebro {
     position: absolute;
-    inset: 0 -18% -4%;
-    background: radial-gradient(50% 55% at 50% 62%, #1f3a6b, rgb(31 58 107 / 0) 100%);
+    top: -6%;
+    left: 50%;
+    width: 112%;
+    max-width: none;
+    height: auto;
+    opacity: 0.2;
+    transform: translateX(-50%);
+    pointer-events: none;
   }
 
-  .inicio__foto img {
+  .inicio__retrato {
     position: relative;
     display: block;
     width: 100%;
@@ -494,10 +510,12 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
     color: var(--text);
   }
 
+  /* D131: ao clicar no menu, a seção para logo no alto da tela (3rem), com a barra de vidro
+     flutuando sobre o respiro de cima dela. O valor desconta o scroll-padding-top do html. */
   :global(#para-voce),
   :global(#para-empresas),
   :global(#perguntas) {
-    scroll-margin-top: 5rem;
+    scroll-margin-top: -3rem;
   }
 
   /* D128: no celular, a seção para no alto da tela (não há barra no topo). */
