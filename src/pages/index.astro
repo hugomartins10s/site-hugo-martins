@@ -2,12 +2,11 @@
 /**
  * Home. Mostra autoridade e curiosidade, não explicação (D52, desvio pedido da spec 5.1):
  * hero com a frase do Hugo · o que ele ajuda a resolver, na vida e na empresa · quem é o Hugo ·
- * Método (só a cadeia do destino, D57) · últimos posts · em resumo · contato.
+ * últimos posts · contato (D124: saiu o bloco do Método; ele segue no menu e em /metodo/).
  * - Landing única (D74): Para você (as três formações, cada uma com cor, esteira, gráfico, ficha e
  *   mapa dos métodos; D73, D75), Para empresas (Lumi), perguntas frequentes. Os botões abrem o
  *   WhatsApp com mensagem pronta (lib/mensagens.ts). Fora daqui só ficam Método, Sobre o Hugo e Blog.
- * - O parágrafo-resposta da spec continua no HTML, discreto, no fim ("Em resumo"), e na meta
- *   description.
+ * - O parágrafo-resposta da spec fica só na meta description (D123: saiu o "Em resumo" do fim).
  * - Slogan "A Perspectiva que mudará a sua Atitude" fica fora até a P33; entra sozinho quando
  *   `slogan` existir em empresa.json.
  * - Chamadas (D51): frases-assinatura do Hugo (lib/frases.ts). Identificação (D69): lib/problemas.ts.
@@ -20,7 +19,6 @@ import GlassButton from '../components/glass/GlassButton.astro';
 import CtaFinal from '../components/pagina/CtaFinal.astro';
 import PropostaForm from '../components/form/PropostaForm.astro';
 import FraseHugo from '../components/conteudo/FraseHugo.astro';
-import CadeiaDestino from '../components/conteudo/CadeiaDestino.astro';
 import { frases, textoDaBiologia } from '../lib/frases';
 import { faixas, frasesDaPessoa } from '../lib/problemas';
 import { formacoes } from '../lib/formacoes';
@@ -311,21 +309,6 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     descricao="As respostas, separadas por assunto."
   />
 
-  <section class="container secao centro inicio__metodo" aria-labelledby="metodo">
-    <div class="secao__cabeca">
-      <span class="eyebrow">Método</span>
-      <h2 id="metodo">O método de Hugo Martins</h2>
-    </div>
-    <div class="inicio__cadeia">
-      <CadeiaDestino />
-    </div>
-    <p class="secao__pe">
-      <a class="link-seta" href={url('/metodo/')}>
-        Conhecer o método
-      </a>
-    </p>
-  </section>
-
   {posts.length > 0 && (
     <section class="faixa secao" aria-labelledby="blog">
       <div class="container">
@@ -350,13 +333,6 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
       </div>
     </section>
   )}
-
-  <section class="container centro inicio__resumo" aria-labelledby="resumo">
-    <h2 id="resumo" class="eyebrow">
-      Em resumo
-    </h2>
-    <p>{p.data.resumo}</p>
-  </section>
 
   <PropostaForm treinamentos={treinamentos} />
 
@@ -778,38 +754,6 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
   .dores__fim .acoes {
     justify-content: center;
     margin: 0;
-  }
-
-  .inicio__resumo {
-    padding-bottom: var(--space-8);
-  }
-
-  .inicio__resumo h2 {
-    margin-bottom: var(--space-3);
-  }
-
-  .inicio__resumo p {
-    max-width: var(--measure);
-    margin: 0 auto;
-    font-size: 0.9375rem;
-    color: var(--text-muted);
-  }
-
-  /* A cadeia do destino centralizada com o resto do bloco (D63). */
-  .inicio__metodo :global(.cadeia__lista) {
-    justify-content: center;
-  }
-
-  .inicio__metodo :global(.cadeia__frase p) {
-    margin-inline: auto;
-  }
-
-  .inicio__resumo h2 {
-    justify-content: center;
-  }
-
-  .inicio__cadeia {
-    margin-bottom: var(--space-5);
   }
 
   /* D105/D108/D110: a frase no modelo de depoimento na metade esquerda e os dois parágrafos na
