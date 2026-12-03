@@ -140,7 +140,7 @@ test('ligações: conceito que linka a seção do programa na página da frente 
 
 test('regras: Holos e offers quebram em qualquer página', () => {
   const r = verificarRegras(html({ corpo: 'Holos Consultant <script>{"offers": {}}</script>' }), {
-    arquivo: 'index.html',
+    arquivo: 'hugo-martins/index.html',
   });
   assert.equal(r.length, 2);
 });
@@ -195,4 +195,18 @@ test('ligações: conceito exige hub, vizinho e produto; post exige conceito e p
   assert.deepEqual(verificarLigacoes(post, { arquivo: 'blog/um-post/index.html' }), []);
   assert.equal(verificarLigacoes(comMain(''), { arquivo: 'blog/um-post/index.html' }).length, 2);
   assert.deepEqual(verificarLigacoes(comMain(''), { arquivo: 'blog/tema/emocoes/index.html' }), []);
+});
+
+test('regras: landing (D74) exige aviso legal e a seção da Lumi com a identidade dela', () => {
+  const arquivo = 'index.html';
+  const aviso = '<aside class="aviso" aria-label="Aviso legal">x</aside>';
+  const lumi = '<section id="para-empresas" class="secao" data-brand="lumi">x</section>';
+  assert.equal(verificarRegras(html({ corpo: aviso }), { arquivo }).length, 1);
+  assert.equal(verificarRegras(html({ corpo: lumi }), { arquivo }).length, 1);
+  assert.deepEqual(verificarRegras(html({ corpo: aviso + lumi }), { arquivo }), []);
+});
+
+test('ligações: link para a seção da landing (/#programa-10s) conta como produto (D74)', () => {
+  const corpo = comMain(a('/metodo/') + a('/metodo/jogos-de-poder/') + a('/#programa-10s'));
+  assert.deepEqual(verificarLigacoes(corpo, { arquivo: 'metodo/metacognicao/index.html' }), []);
 });

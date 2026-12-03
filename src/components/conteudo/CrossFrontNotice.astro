@@ -10,8 +10,8 @@ interface Props {
 const { para } = Astro.props;
 const aviso =
   para === 'empresas'
-    ? { pergunta: 'É uma empresa?', link: 'Veja a Lumi', href: '/para-empresas/' }
-    : { pergunta: 'Procura o trabalho individual?', link: 'Veja Para você', href: '/para-voce/' };
+    ? { pergunta: 'É uma empresa?', link: 'Veja a Lumi', href: '/#para-empresas' }
+    : { pergunta: 'Procura o trabalho individual?', link: 'Veja Para você', href: '/#para-voce' };
 ---
 
 <aside class="cruzado superficie superficie--2" aria-label={aviso.pergunta}>

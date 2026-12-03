@@ -15,6 +15,8 @@
  *     com "É uma empresa? Veja a Lumi" na seção do Potencial Corporativo (spec 5.5);
  *   - (regras antigas das páginas por programa ficam valendo se elas voltarem);
  *   - /para-empresas/ inteiro com a identidade Lumi e o aviso inverso (spec 5.6);
+ *   - landing única (D74, index.html): aviso legal da frente pessoal e a seção #para-empresas com
+ *     data-brand="lumi"; um link para /#<seção> conta como link para o produto;
  *   - links internos obrigatórios da spec 4.3, contados só dentro do <main> (o menu e o rodapé
  *     linkam tudo e mascarariam a falta): produto → hub, os outros dois produtos, 2 a 4
  *     conceitos e /contato/; conceito → hub Método, outro conceito e um produto (a seção do
@@ -132,6 +134,12 @@ const PRODUTO = /^(para-voce|para-empresas)\/([a-z0-9-]+)\/index\.html$/;
 const CONCEITO = /^metodo\/([a-z0-9-]+)\/index\.html$/;
 const POST = /^blog\/(?!tema\/|pagina\/)([a-z0-9-]+)\/index\.html$/;
 
+/** Links do <main> com a âncora, para achar as seções da landing (/#programa-10s, D74). */
+function ancorasDoMain(html) {
+  const main = html.match(/<main\b[\s\S]*?<\/main>/i)?.[0] ?? html;
+  return [...main.matchAll(/<a\b[^>]*\bhref="[^"#?]*\/#([a-z0-9-]+)"/gi)].map((m) => m[1]);
+}
+
 /** Links do <main> (sem o menu e o rodapé), como caminhos; o base do site não importa. */
 function linksDoMain(html) {
   const main = html.match(/<main\b[\s\S]*?<\/main>/i)?.[0] ?? html;
@@ -159,6 +167,8 @@ export function verificarLigacoes(html, { arquivo }) {
   // Os programas são seções das páginas das frentes (D65): /para-voce/#10s vira /para-voce/.
   if (linka(links, '/para-voce/')) produtos.add('para-voce');
   if (linka(links, '/para-empresas/')) produtos.add('para-empresas');
+  // Landing única (D74): cada produto é uma seção da Home (/#programa-10s, /#para-empresas…).
+  for (const ancora of ancorasDoMain(html)) produtos.add(ancora);
 
   const produto = arquivo.match(PRODUTO);
   if (produto) {
@@ -213,6 +223,15 @@ export function verificarRegras(html, { arquivo }) {
     if (lumi) erros.push('Para você com a identidade Lumi');
     if (!avisoCruzadoPara(html, '/para-empresas/'))
       erros.push('Para você sem o aviso "É uma empresa? Veja a Lumi"');
+  }
+
+  // Landing única (D74): a frente pessoal com o aviso legal; a seção da Lumi com a identidade dela.
+  if (arquivo === 'index.html') {
+    if (!/<aside\b[^>]*aria-label="Aviso legal"/.test(html))
+      erros.push('landing sem o aviso legal da frente pessoal');
+    if (!/<section\b[^>]*id="para-empresas"[^>]*data-brand="lumi"/.test(html))
+      erros.push('landing sem a seção Para empresas com data-brand="lumi"');
+    if (lumi) erros.push('landing inteira com a identidade Lumi');
   }
 
   if (/^para-empresas\//.test(arquivo)) {

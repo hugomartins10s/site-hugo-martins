@@ -143,6 +143,15 @@ export const pares: Par[] = [
     minimo: 4.5,
   },
   // Lumi
+  // Tons das seções das formações (D73): texto, texto fraco e acento sobre o fundo de cada uma.
+  { nome: 'Formação noite · texto', texto: '#c9ccd6', fundo: '#000523', minimo: 4.5 },
+  { nome: 'Formação noite · acento', texto: '#02b9ca', fundo: '#000523', minimo: 4.5 },
+  { nome: 'Formação mata · texto', texto: '#c9ccd6', fundo: '#071d17', minimo: 4.5 },
+  { nome: 'Formação mata · texto fraco', texto: '#9aa0b3', fundo: '#071d17', minimo: 4.5 },
+  { nome: 'Formação mata · acento', texto: '#7fd6a4', fundo: '#071d17', minimo: 4.5 },
+  { nome: 'Formação terra · texto', texto: '#c9ccd6', fundo: '#1f1209', minimo: 4.5 },
+  { nome: 'Formação terra · texto fraco', texto: '#9aa0b3', fundo: '#1f1209', minimo: 4.5 },
+  { nome: 'Formação terra · acento', texto: '#f1ad5e', fundo: '#1f1209', minimo: 4.5 },
   { nome: 'Lumi · link #024B98 · papel', texto: '#024b98', fundo: '#f6f4ef', minimo: 4.5 },
   { nome: 'Lumi · link #024B98 · faixa', texto: '#024b98', fundo: '#efece5', minimo: 4.5 },
   { nome: 'Lumi · #0079B6 · papel (gráfico)', texto: '#0079b6', fundo: '#f6f4ef', minimo: 3 },

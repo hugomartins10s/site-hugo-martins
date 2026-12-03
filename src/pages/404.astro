@@ -1,9 +1,10 @@
 ---
-// 404 (spec 4.1 e 7.4): noindex, sem canonical. Links para a Home e o contato.
+// 404 (spec 4.1 e 7.4): noindex, sem canonical. Links para a Home e o WhatsApp.
 import Base from '../layouts/Base.astro';
 import Topo from '../components/layout/Topo.astro';
 import GlassButton from '../components/glass/GlassButton.astro';
 import { url } from '../lib/links';
+import { whatsappGeral } from '../lib/mensagens';
 ---
 
 <Base
@@ -17,7 +18,7 @@ import { url } from '../lib/links';
     <p class="lead">Este endereço não existe ou mudou de lugar.</p>
     <div class="acoes-404">
       <GlassButton href={url('/')}>Ir para o início</GlassButton>
-      <GlassButton href={url('/contato/')} variante="secundario">
+      <GlassButton href={whatsappGeral()} variante="secundario" rel="noopener" target="_blank">
         Falar com o Hugo
       </GlassButton>
     </div>

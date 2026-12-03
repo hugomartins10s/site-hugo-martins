@@ -17,6 +17,7 @@
  */
 import navegacao from '../../data/navegacao.json';
 import { empresa } from '../../lib/empresa';
+import { whatsappGeral } from '../../lib/mensagens';
 import { frenteDoItem } from '../../lib/frentes';
 import { url } from '../../lib/links';
 import GlassButton from './GlassButton.astro';
@@ -138,7 +139,7 @@ const ativo = (href: string) => atual === url(href) || atual.startsWith(url(href
       </ul>
     </nav>
 
-    <GlassButton href={url(navegacao.cta.href)} class="nav__cta">
+    <GlassButton href={whatsappGeral()} class="nav__cta" rel="noopener" target="_blank">
       {navegacao.cta.rotulo}
     </GlassButton>
   </div>

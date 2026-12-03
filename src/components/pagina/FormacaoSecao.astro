@@ -1,0 +1,557 @@
+---
+/**
+ * Uma formação da frente pessoal numa seção própria, com cor própria (D73): título da seção,
+ * imagem e produto (nome, slogan, descrição, botão de WhatsApp com mensagem pronta; D67, D74) e, embaixo, um painel que mostra o que
+ * ela é: onde ela fica na esteira, um gráfico do que ela trabalha e a ficha.
+ *
+ * Tudo vem dos dados do produto (src/content/produtos/pessoal), sem texto novo:
+ * - esteira: a regra da spec 3.1 (10S primeiro; depois Potencial Humano e Potencial Corporativo,
+ *   em qualquer ordem);
+ * - gráfico: 10S → as sessões (fato "Sessões"); os outros → os itens do fato "Foco";
+ * - ficha: os fatos e os conceitos do Método ligados ao produto.
+ *
+ * Cores: cada seção é escura (contexto .tema-navy) com fundo e acento próprios (`tom`).
+ */
+import type { Formacao } from '../../lib/formacoes';
+import type { CollectionEntry } from 'astro:content';
+import type { Conceito } from '../../lib/conceitos';
+import { url } from '../../lib/links';
+import { ancoraDoProduto } from '../../lib/produtos';
+import { whatsappDoProduto } from '../../lib/mensagens';
+import GlassButton from '../glass/GlassButton.astro';
+import WhatsApp from '../icones/WhatsApp.astro';
+import MapaMetodos from './MapaMetodos.astro';
+
+interface Props {
+  formacao: Formacao;
+  produto: CollectionEntry<'produtos'>;
+  conceitos: Conceito[];
+  /** Índice na lista (alterna o lado da imagem). */
+  indice: number;
+}
+const { formacao: f, produto, conceitos, indice } = Astro.props;
+
+const fato = (rotulo: string) => produto.data.fatos.find((x) => x.rotulo === rotulo)?.valor;
+const etapa = fato('Etapa');
+const ehEntrada = produto.id === '10s';
+const tom = ehEntrada ? 'noite' : produto.id === 'potencial-humano' ? 'mata' : 'terra';
+
+// 10S: quantas sessões ("10 sessões individuais" → 10). Outros: itens do foco, depois dos dois-pontos.
+const sessoes = ehEntrada ? Number.parseInt(fato('Sessões') ?? '', 10) || 0 : 0;
+const foco = fato('Foco') ?? '';
+const itensFoco = ehEntrada
+  ? []
+  : (foco.includes(':') ? foco.split(':')[1] : foco)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+const ficha = produto.data.fatos.filter((x) => x.rotulo !== 'Etapa');
+const ancora = ancoraDoProduto(produto);
+const id = `${ancora}-titulo`;
+const artigo = f.nome === '10S' ? 'o 10S' : `o ${f.nome}`;
+
+// Anéis do Potencial Humano: do centro (você) para fora, na ordem do fato.
+const aneis = itensFoco.length;
+const raio = (i: number) => 34 + i * 26;
+const lado = 2 * raio(aneis) + 8;
+---
+
+<section
+  id={ancora}
+  class:list={['formacao-secao', 'tema-navy', `formacao-secao--${tom}`]}
+  aria-labelledby={id}
+>
+  <div class="container">
+    <header class="formacao-secao__cabeca">
+      {etapa && <span class="eyebrow">{etapa}</span>}
+      <h3 id={id} class="formacao-secao__titulo">
+        {f.secao}
+      </h3>
+    </header>
+
+    <div class:list={['formacao-secao__grade', { 'formacao-secao__grade--inverte': indice % 2 }]}>
+      {f.imagem && (
+        <img
+          class="formacao-secao__imagem"
+          src={url(`${f.imagem.base}-800.webp`)}
+          srcset={`${url(`${f.imagem.base}-800.webp`)} 800w, ${url(`${f.imagem.base}-1400.webp`)} 1400w`}
+          sizes="(min-width: 60rem) 36rem, 92vw"
+          width={f.imagem.largura}
+          height={f.imagem.altura}
+          alt={f.imagem.alt}
+          loading="lazy"
+        />
+      )}
+      <div class="formacao-secao__corpo">
+        <p class="formacao-secao__nome">{f.nome}</p>
+        <p class="formacao-secao__slogan">{f.slogan}</p>
+        <p class="formacao-secao__resumo">{f.resumo}</p>
+        <GlassButton
+          href={whatsappDoProduto(produto.id)}
+          tamanho="grande"
+          rel="noopener"
+          target="_blank"
+        >
+          <WhatsApp tamanho={20} />
+          Quero saber mais sobre {artigo}
+        </GlassButton>
+      </div>
+    </div>
+
+    <div class="formacao-secao__painel">
+      {/* 1. Onde fica na esteira. */}
+      <figure class="bloco">
+        <figcaption class="bloco__rotulo">Onde fica no caminho</figcaption>
+        <div class="esteirinha">
+          <span class:list={['esteirinha__no', { 'esteirinha__no--aqui': ehEntrada }]}>10S</span>
+          <span class="esteirinha__seta" aria-hidden="true"></span>
+          <div class="esteirinha__ramos">
+            <span
+              class:list={[
+                'esteirinha__no',
+                { 'esteirinha__no--aqui': produto.id === 'potencial-humano' },
+              ]}
+            >
+              Potencial Humano
+            </span>
+            <span
+              class:list={[
+                'esteirinha__no',
+                { 'esteirinha__no--aqui': produto.id === 'potencial-corporativo' },
+              ]}
+            >
+              Potencial Corporativo
+            </span>
+          </div>
+        </div>
+        <p class="bloco__nota">
+          O 10S vem sempre primeiro. Depois, Potencial Humano e Potencial Corporativo, em qualquer
+          ordem.
+        </p>
+      </figure>
+
+      {/* 2. O gráfico do que ela trabalha. */}
+      <figure class="bloco">
+        {ehEntrada ? (
+          <>
+            <figcaption class="bloco__rotulo">{fato('Sessões')}</figcaption>
+            <ol class="sessoes" aria-label={`${sessoes} sessões`}>
+              {Array.from({ length: sessoes }, (_, i) => (
+                <li class="sessoes__ponto">{i + 1}</li>
+              ))}
+            </ol>
+            <p class="bloco__nota">{foco}.</p>
+          </>
+        ) : produto.id === 'potencial-humano' ? (
+          <>
+            <figcaption class="bloco__rotulo">O que é trabalhado</figcaption>
+            <div class="aneis">
+              <svg viewBox={`0 0 ${lado} ${lado / 2 + raio(0) + 6}`} aria-hidden="true">
+                {[...itensFoco].reverse().map((item, j) => {
+                  const i = aneis - j;
+                  const r = raio(i);
+                  return (
+                    <g>
+                      <circle class="aneis__anel" cx={lado / 2} cy={lado / 2} r={r} />
+                      <text class="aneis__texto" x={lado / 2} y={lado / 2 - r + 17}>
+                        {item}
+                      </text>
+                    </g>
+                  );
+                })}
+                <circle class="aneis__centro" cx={lado / 2} cy={lado / 2} r={raio(0)} />
+                <text class="aneis__texto aneis__texto--centro" x={lado / 2} y={lado / 2 + 6}>
+                  Você
+                </text>
+              </svg>
+            </div>
+            <ul class="sr-only">
+              {itensFoco.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <>
+            <figcaption class="bloco__rotulo">O que é trabalhado</figcaption>
+            <ol class="frentes-trabalho">
+              {itensFoco.map((item, i) => (
+                <li>
+                  <span class="frentes-trabalho__n" aria-hidden="true">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  {item.charAt(0).toUpperCase() + item.slice(1)}
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+      </figure>
+
+      {/* 3. A ficha. */}
+      <div class="bloco">
+        <p class="bloco__rotulo">Em resumo</p>
+        <dl class="ficha">
+          {ficha
+            .filter(
+              (x) =>
+                !(ehEntrada ? x.rotulo === 'Sessões' || x.rotulo === 'Foco' : x.rotulo === 'Foco'),
+            )
+            .map((x) => (
+              <div>
+                <dt>{x.rotulo}</dt>
+                <dd>{x.valor}</dd>
+              </div>
+            ))}
+          {!ehEntrada && (
+            <div>
+              <dt>Antes</dt>
+              <dd>10S</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+
+      {/* 4. Mapa mental dos métodos (D75): cada método abre a página dele. */}
+      {conceitos.length > 0 && (
+        <div class="bloco bloco--mapa">
+          <p class="bloco__rotulo">Métodos e ferramentas usados</p>
+          <MapaMetodos centro={f.nome} conceitos={conceitos} />
+        </div>
+      )}
+    </div>
+  </div>
+</section>
+
+<style>
+  /* ---------- Os três tons (D73): fundo escuro próprio e um acento ---------- */
+
+  .formacao-secao {
+    --acento: var(--hm-teal);
+    scroll-margin-top: 4rem;
+    position: relative;
+    isolation: isolate;
+    padding-block: var(--space-9);
+    overflow: hidden;
+    background:
+      radial-gradient(45% 60% at 15% 75%, var(--luz-1), transparent 70%),
+      radial-gradient(35% 55% at 85% 20%, var(--luz-2), transparent 70%), var(--bg);
+  }
+
+  /* Terapia intensiva: a noite navy da marca, luz teal. */
+  .formacao-secao--noite {
+    --bg: #000523;
+    --surface-1: #0a0f30;
+    --acento: #02b9ca;
+    --luz-1: rgb(31 58 107 / 0.85);
+    --luz-2: rgb(2 185 202 / 0.2);
+  }
+
+  /* Potencial Humano: verde-mata escuro, luz de folha (a horta plantada em família). */
+  .formacao-secao--mata {
+    --bg: #071d17;
+    --surface-1: #0d2a21;
+    --acento: #7fd6a4;
+    --luz-1: rgb(32 92 64 / 0.7);
+    --luz-2: rgb(127 214 164 / 0.16);
+  }
+
+  /* Potencial Corporativo: terra escura, luz âmbar (a horta que virou negócio). */
+  .formacao-secao--terra {
+    --bg: #1f1209;
+    --surface-1: #2c1b0f;
+    --acento: #f1ad5e;
+    --luz-1: rgb(120 62 22 / 0.6);
+    --luz-2: rgb(241 173 94 / 0.16);
+  }
+
+  .formacao-secao {
+    --eyebrow: var(--acento);
+    --filete: var(--acento);
+    --link: var(--acento);
+    --link-hover: var(--creme);
+  }
+
+  /* ---------- Cabeçalho, imagem e produto ---------- */
+
+  .formacao-secao__cabeca {
+    margin-bottom: var(--space-6);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .formacao-secao__titulo {
+    margin: var(--space-2) 0 0;
+    font-size: var(--step-4);
+    color: var(--text-strong);
+  }
+
+  .formacao-secao__grade {
+    display: grid;
+    gap: var(--space-6);
+    align-items: center;
+  }
+
+  @media (min-width: 60rem) {
+    .formacao-secao__grade {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+
+    .formacao-secao__grade--inverte .formacao-secao__imagem {
+      order: 2;
+    }
+  }
+
+  .formacao-secao__imagem {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-card);
+    filter: saturate(0.85);
+  }
+
+  .formacao-secao__nome {
+    margin: 0 0 var(--space-3);
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    line-height: 1.1;
+    color: var(--acento);
+  }
+
+  .formacao-secao__slogan {
+    margin-bottom: var(--space-5);
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-style: italic;
+    line-height: 1.4;
+    color: var(--text-strong);
+  }
+
+  .formacao-secao__resumo {
+    margin-bottom: var(--space-6);
+    font-size: var(--step-1);
+    line-height: 1.6;
+    color: var(--text);
+  }
+
+  /* ---------- Painel: esteira, gráfico, ficha ---------- */
+
+  .formacao-secao__painel {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-8);
+  }
+
+  @media (min-width: 60rem) {
+    .formacao-secao__painel {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .bloco {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: var(--space-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--surface-1) 70%, transparent);
+  }
+
+  @media (min-width: 60rem) {
+    .bloco--mapa {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .bloco__rotulo {
+    margin: 0 0 var(--space-4);
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    letter-spacing: var(--tracking-rotulo);
+    text-transform: uppercase;
+    color: var(--acento);
+  }
+
+  .bloco__nota {
+    margin: var(--space-4) 0 0;
+    font-size: var(--step--1);
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  /* Esteira em miniatura: 10S → dois ramos; a etapa desta seção acesa. */
+  .esteirinha {
+    display: grid;
+    grid-template-columns: auto 2rem minmax(0, 1fr);
+    align-items: center;
+    flex: 1;
+  }
+
+  .esteirinha__ramos {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .esteirinha__no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.4em 0.9em;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--text-muted);
+  }
+
+  .esteirinha__no--aqui {
+    border-color: var(--acento);
+    background: color-mix(in srgb, var(--acento) 18%, transparent);
+    color: var(--text-strong);
+  }
+
+  .esteirinha__seta {
+    position: relative;
+    height: 1px;
+    margin-inline: 4px;
+    background: var(--line-strong);
+  }
+
+  .esteirinha__seta::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -4px;
+    border: 4.5px solid transparent;
+    border-left: 6px solid var(--line-strong);
+    border-right: 0;
+  }
+
+  /* 10S: as dez sessões como pontos numerados. */
+  .sessoes {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--space-3);
+    flex: 1;
+    align-content: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sessoes__ponto {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    max-width: 3.25rem;
+    width: 100%;
+    margin-inline: auto;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--acento) 60%, transparent);
+    background: color-mix(in srgb, var(--acento) 14%, transparent);
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    color: var(--text-strong);
+  }
+
+  /* Potencial Humano: anéis do centro (você) para fora. */
+  .aneis {
+    display: grid;
+    place-items: center;
+    flex: 1;
+  }
+
+  .aneis svg {
+    width: 100%;
+    max-width: 22rem;
+    height: auto;
+    overflow: visible;
+  }
+
+  .aneis__anel {
+    fill: color-mix(in srgb, var(--acento) 7%, transparent);
+    stroke: color-mix(in srgb, var(--acento) 55%, transparent);
+    stroke-width: 1;
+  }
+
+  .aneis__centro {
+    fill: color-mix(in srgb, var(--acento) 30%, var(--bg));
+    stroke: var(--acento);
+  }
+
+  .aneis__texto {
+    fill: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 600;
+    text-anchor: middle;
+  }
+
+  .aneis__texto--centro {
+    fill: var(--text-strong);
+    font-family: var(--font-display);
+    font-size: 17px;
+  }
+
+  /* Potencial Corporativo: as cinco frentes do trabalho, numeradas. */
+  .frentes-trabalho {
+    display: grid;
+    gap: var(--space-2);
+    flex: 1;
+    align-content: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .frentes-trabalho li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: 0.55em 0.9em;
+    border-left: 2px solid var(--acento);
+    border-radius: 0 var(--radius-inner) var(--radius-inner) 0;
+    background: color-mix(in srgb, var(--acento) 9%, transparent);
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+
+  .frentes-trabalho__n {
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--acento);
+  }
+
+  /* Ficha: rótulo pequeno, valor embaixo. */
+  .ficha {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+  }
+
+  .ficha dt {
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+
+  .ficha dd {
+    margin: 2px 0 0;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text-strong);
+  }
+
+  .ficha dd a {
+    color: var(--acento);
+  }
+</style>

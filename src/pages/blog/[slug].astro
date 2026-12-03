@@ -1,4 +1,5 @@
 ---
+import { whatsappEmpresa, whatsappGeral } from '../../lib/mensagens';
 /**
  * Post do blog (spec 4.5 e 5.8): título, parágrafo-resposta, datas, corpo, assinatura
  * "Abraço de Alma", caixa de autor, os conceitos e o produto do post, relacionados do mesmo tema
@@ -53,8 +54,12 @@ const imagem = new URL(arquivoOg(semBase(Astro.url.pathname)), inicio).href;
 const schema = [noPost(inicio, urlPagina, { ...d, imagem, tema: tema.data.nome, termos })];
 const pessoal = produto.data.frente === 'pessoal';
 const cta = pessoal
-  ? { titulo: 'Como começar', rotulo: 'Falar com o Hugo' }
-  : { titulo: 'Solicitar proposta para a sua empresa', rotulo: 'Solicitar proposta' };
+  ? { titulo: 'Como começar', rotulo: 'Falar com o Hugo no WhatsApp', href: whatsappGeral() }
+  : {
+      titulo: 'Solicitar proposta para a sua empresa',
+      rotulo: 'Solicitar proposta no WhatsApp',
+      href: whatsappEmpresa(),
+    };
 ---
 
 <Base
@@ -106,7 +111,7 @@ const cta = pessoal
     </section>
   )}
 
-  <CtaFinal titulo={cta.titulo} rotulo={cta.rotulo} />
+  <CtaFinal titulo={cta.titulo} rotulo={cta.rotulo} href={cta.href} />
 </Base>
 
 <style>

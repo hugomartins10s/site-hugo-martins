@@ -6,12 +6,12 @@
     "pessoal": {
       "nome": "Hugo Martins",
       "publico": "pessoa",
-      "caminho": "/para-voce/"
+      "caminho": "/#para-voce"
     },
     "empresas": {
       "nome": "Lumi – Soluções Integradas",
       "publico": "empresa",
-      "caminho": "/para-empresas/"
+      "caminho": "/#para-empresas"
     }
   },
   "pessoa": {

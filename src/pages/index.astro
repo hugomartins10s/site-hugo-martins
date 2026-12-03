@@ -3,7 +3,9 @@
  * Home. Mostra autoridade e curiosidade, não explicação (D52, desvio pedido da spec 5.1):
  * hero com a frase do Hugo · o que ele ajuda a resolver, na vida e na empresa · quem é o Hugo ·
  * Método (só a cadeia do destino, D57) · últimos posts · em resumo · contato.
- * - Quem compra, a esteira e os formatos saem da Home e ficam em /para-voce/ e /para-empresas/.
+ * - Landing única (D74): Para você (as três formações, cada uma com cor, esteira, gráfico, ficha e
+ *   mapa dos métodos; D73, D75), Para empresas (Lumi), perguntas frequentes. Os botões abrem o
+ *   WhatsApp com mensagem pronta (lib/mensagens.ts). Fora daqui só ficam Método, Sobre o Hugo e Blog.
  * - O parágrafo-resposta da spec continua no HTML, discreto, no fim ("Em resumo"), e na meta
  *   description.
  * - Slogan "A Perspectiva que mudará a sua Atitude" fica fora até a P33; entra sozinho quando
@@ -21,6 +23,15 @@ import CadeiaDestino from '../components/conteudo/CadeiaDestino.astro';
 import { frases } from '../lib/frases';
 import { faixas, frasesDaPessoa } from '../lib/problemas';
 import { formacoes } from '../lib/formacoes';
+import FormacaoSecao from '../components/pagina/FormacaoSecao.astro';
+import { ancoraDoProduto, produtosDaFrente } from '../lib/produtos';
+import { conceitosDoProduto } from '../lib/conceitos';
+import { getCollection } from 'astro:content';
+import Disclaimer from '../components/conteudo/Disclaimer.astro';
+import Faq from '../components/conteudo/Faq.astro';
+import WhatsApp from '../components/icones/WhatsApp.astro';
+import { caminhoDoConceito } from '../lib/conceitos';
+import { whatsappDoProduto, whatsappEmpresa, whatsappGeral } from '../lib/mensagens';
 import { empresa } from '../lib/empresa';
 import { url } from '../lib/links';
 import { pagina, tituloSeo } from '../lib/paginas';
@@ -30,6 +41,43 @@ import { caminhoDoPost, postsOrdenados } from '../lib/posts';
 const p = await pagina('inicio');
 const { pessoa } = empresa;
 const posts = (await postsOrdenados()).slice(0, 3);
+const produtosPessoais = await produtosDaFrente('pessoal');
+const paraVoce = await pagina('para-voce');
+const paraEmpresas = await pagina('para-empresas');
+const treinamentos = await Promise.all(
+  (await produtosDaFrente('empresas')).map(async (produto) => ({
+    produto,
+    conceitos: await conceitosDoProduto(produto.id),
+  })),
+);
+const titulosFaq = {
+  Empresa: 'Sobre o trabalho',
+  '10S': 'Sobre o 10S',
+  Esteira: 'Sobre a esteira',
+  'Para empresas': 'Para empresas',
+  Contato: 'Contato',
+} as const;
+const todasFaq = await getCollection('faq');
+const gruposFaq = (Object.keys(titulosFaq) as (keyof typeof titulosFaq)[])
+  .map((grupo) => ({
+    grupo,
+    titulo: titulosFaq[grupo],
+    itens: todasFaq
+      .filter((f) => f.data.grupo === grupo)
+      .sort((a, b) => a.data.ordem - b.data.ordem)
+      .map((f) => f.data),
+  }))
+  .filter((g) => g.itens.length > 0);
+const formacoesComProduto = (
+  await Promise.all(
+    formacoes.map(async (formacao) => {
+      const produto = produtosPessoais.find((x) =>
+        formacao.href.endsWith(`#${ancoraDoProduto(x)}`),
+      );
+      return produto && { formacao, produto, conceitos: await conceitosDoProduto(produto.id) };
+    }),
+  )
+).filter((x) => x !== undefined);
 const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
 ---
 
@@ -50,7 +98,13 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
             <GlassButton href={url('/hugo-martins/')} tamanho="grande">
               Conhecer Hugo Martins
             </GlassButton>
-            <GlassButton href={url('/contato/')} variante="secundario" tamanho="grande">
+            <GlassButton
+              href={whatsappGeral()}
+              variante="secundario"
+              tamanho="grande"
+              rel="noopener"
+              target="_blank"
+            >
               Falar com o Hugo
             </GlassButton>
           </div>
@@ -99,53 +153,34 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     <div class="container dores__fim">
       <p>Se alguma dessas frases poderia ser sua, o primeiro passo é a Terapia intensiva.</p>
       <div class="acoes">
-        <GlassButton href={url('/para-voce/#programa-10s')} tamanho="grande">
+        <GlassButton href={url('/#programa-10s')} tamanho="grande">
           Conhecer a Terapia intensiva
         </GlassButton>
-        <GlassButton href={url('/contato/')} variante="secundario" tamanho="grande">
+        <GlassButton
+          href={whatsappGeral()}
+          variante="secundario"
+          tamanho="grande"
+          rel="noopener"
+          target="_blank"
+        >
           Falar com o Hugo
         </GlassButton>
       </div>
     </div>
   </section>
 
-  {/* As formações abertas, sem card (D68): título da seção; imagem e produto lado a lado. */}
-  <section class="secao tema-navy navy-profundo formacoes" aria-labelledby="formacoes">
-    <div class="container">
-      <div class="secao__cabeca">
-        <span class="eyebrow">Para você</span>
-        <h2 id="formacoes">As formações</h2>
-      </div>
-      <ul class="formacoes__lista">
-        {formacoes.map((f) => (
-          <li class="formacoes__item">
-            {/* Título da seção, fora do card: não é o nome do produto (D67). */}
-            <h3 class="formacoes__titulo">{f.secao}</h3>
-            <div class="formacao">
-              {f.imagem && (
-                <img
-                  class="formacao__imagem"
-                  src={url(`${f.imagem.base}-800.webp`)}
-                  srcset={`${url(`${f.imagem.base}-800.webp`)} 800w, ${url(`${f.imagem.base}-1400.webp`)} 1400w`}
-                  sizes="(min-width: 60rem) 36rem, 92vw"
-                  width={f.imagem.largura}
-                  height={f.imagem.altura}
-                  alt={f.imagem.alt}
-                  loading="lazy"
-                />
-              )}
-              <div class="formacao__corpo">
-                <p class="formacao__nome">{f.nome}</p>
-                <p class="formacao__slogan">{f.slogan}</p>
-                <p class="formacao__resumo">{f.resumo}</p>
-                <GlassButton href={url(f.href)} tamanho="grande">
-                  Saber mais sobre {f.nome === '10S' ? 'o 10S' : `o ${f.nome}`}
-                </GlassButton>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+  {/* As formações (D68, D73): cada uma numa seção de cor própria, com esteira, gráfico e ficha. */}
+  <section id="para-voce" class="tema-navy formacoes" aria-labelledby="formacoes">
+    <div class="container formacoes__cabeca">
+      <span class="eyebrow">Para você</span>
+      <h2 id="formacoes">As formações</h2>
+      <p class="formacoes__intro">{paraVoce.data.resumo}</p>
+    </div>
+    {formacoesComProduto.map(({ formacao, produto, conceitos }, i) => (
+      <FormacaoSecao formacao={formacao} produto={produto} conceitos={conceitos} indice={i} />
+    ))}
+    <div class="container formacoes__aviso">
+      <Disclaimer />
     </div>
   </section>
 
@@ -167,6 +202,84 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
         </p>
       </div>
     </div>
+  </section>
+
+  {/* Para empresas (D74): a Lumi, com a identidade dela, e os três treinamentos. */}
+  <section
+    id="para-empresas"
+    class="secao lumi"
+    data-brand="lumi"
+    aria-labelledby="para-empresas-titulo"
+  >
+    <div class="container">
+      <div class="lumi__cabeca">
+        <img
+          class="lumi__logo"
+          src={url('/brand/lumi.svg')}
+          width="2777"
+          height="979"
+          alt={empresa.marcas.empresas.nome}
+          loading="lazy"
+        />
+        <div>
+          <span class="eyebrow">Para empresas</span>
+          <h2 id="para-empresas-titulo">Treinamentos para a sua empresa</h2>
+          <p class="lumi__intro">{paraEmpresas.data.resumo}</p>
+        </div>
+      </div>
+      <ul class="lumi__lista">
+        {treinamentos.map(({ produto, conceitos }) => (
+          <li id={ancoraDoProduto(produto)} class="lumi__item">
+            <h3 class="lumi__titulo">{produto.data.titulo}</h3>
+            <dl class="lumi__ficha">
+              {produto.data.fatos.map((x) => (
+                <div>
+                  <dt>{x.rotulo}</dt>
+                  <dd>{x.valor}</dd>
+                </div>
+              ))}
+            </dl>
+            {conceitos.length > 0 && (
+              <div class="lumi__metodos">
+                <p class="lumi__rotulo">Métodos e ferramentas usados</p>
+                <ul>
+                  {conceitos.map((c) => (
+                    <li>
+                      <a href={url(caminhoDoConceito(c))}>{c.data.titulo}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <GlassButton href={whatsappDoProduto(produto.id)} rel="noopener" target="_blank">
+              <WhatsApp tamanho={18} />
+              Pedir proposta
+            </GlassButton>
+          </li>
+        ))}
+      </ul>
+      <p class="lumi__pe">
+        <GlassButton
+          href={whatsappEmpresa()}
+          variante="secundario"
+          tamanho="grande"
+          rel="noopener"
+          target="_blank"
+        >
+          <WhatsApp tamanho={20} />
+          Falar sobre a minha empresa
+        </GlassButton>
+      </p>
+    </div>
+  </section>
+
+  {/* Perguntas frequentes (D74): todas aqui; as da Lumi com a identidade dela. */}
+  <section id="perguntas" class="container secao faqs" aria-label="Perguntas frequentes">
+    {gruposFaq.map((g) => (
+      <div data-brand={g.grupo === 'Para empresas' ? 'lumi' : undefined}>
+        <Faq titulo={g.titulo} itens={g.itens} />
+      </div>
+    ))}
   </section>
 
   <section class="container secao centro inicio__metodo" aria-labelledby="metodo">
@@ -331,111 +444,175 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     margin: 0;
   }
 
-  /* Faixa navy das formações, com duas luzes suaves (azul e teal) ao fundo. */
+  /* Abertura das formações: no mesmo navy da primeira (Terapia intensiva), que vem colada. */
   .formacoes {
-    position: relative;
-    overflow: hidden;
-    background:
-      radial-gradient(40% 60% at 18% 70%, rgb(31 58 107 / 0.9), transparent 70%),
-      radial-gradient(35% 55% at 82% 30%, rgb(2 185 202 / 0.22), transparent 70%), var(--bg);
+    background: #000523;
   }
 
-  .formacoes__lista {
+  .formacoes__cabeca {
+    padding-top: var(--space-9);
+  }
+
+  .formacoes__cabeca h2 {
+    margin: var(--space-2) 0 0;
+  }
+
+  .formacoes__intro {
+    max-width: 62ch;
+    margin: var(--space-4) 0 0;
+    font-size: var(--step-1);
+    color: var(--text);
+  }
+
+  .formacoes__aviso {
+    padding-block: var(--space-7);
+  }
+
+  :global(#para-voce),
+  :global(#para-empresas),
+  :global(#perguntas) {
+    scroll-margin-top: 5rem;
+  }
+
+  /* ---------- Para empresas: a Lumi, no papel, com a identidade dela ---------- */
+
+  .lumi__cabeca {
     display: grid;
-    gap: var(--space-9);
+    gap: var(--space-5);
+    align-items: center;
+    margin-bottom: var(--space-7);
+  }
+
+  @media (min-width: 60rem) {
+    .lumi__cabeca {
+      grid-template-columns: 14rem minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+  }
+
+  .lumi__logo {
+    width: min(14rem, 60vw);
+    height: auto;
+  }
+
+  .lumi__cabeca h2 {
+    margin: var(--space-2) 0 var(--space-3);
+  }
+
+  .lumi__intro {
+    max-width: 62ch;
+    margin: 0;
+    font-size: var(--step-1);
+  }
+
+  .lumi__lista {
+    display: grid;
+    gap: var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  /* Formações abertas, sem card (D68): cada uma ocupa a largura toda. Título da seção em cima;
-     embaixo, imagem e produto lado a lado no desktop (alternando o lado), empilhados no
-     celular. O produto: nome, aplicação em uma linha, descrição e botão (D67). */
-  .formacoes__titulo {
-    margin: 0 0 var(--space-5);
-    padding-bottom: var(--space-4);
-    font-size: var(--step-3);
-    color: var(--text-strong);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .formacao {
-    display: grid;
-    gap: var(--space-6);
-    align-items: center;
-  }
-
-  .formacao__imagem {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    border-radius: var(--radius-card);
-    filter: saturate(0.85);
-  }
-
-  .formacao__nome {
-    margin: 0 0 var(--space-3);
-    font-family: var(--font-display);
-    font-size: var(--step-4);
-    line-height: 1.1;
-    color: var(--text-strong);
-  }
-
-  .formacao__slogan {
-    margin-bottom: var(--space-5);
-    font-family: var(--font-display);
-    font-size: var(--step-2);
-    font-style: italic;
-    line-height: 1.4;
-    color: var(--text-strong);
-  }
-
-  .formacao__resumo {
-    margin-bottom: var(--space-6);
-    font-size: var(--step-1);
-    line-height: 1.6;
-    color: var(--text);
-  }
-
   @media (min-width: 60rem) {
-    .formacao {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: var(--space-8);
-    }
-
-    .formacoes__item:nth-child(even) .formacao__imagem {
-      order: 2;
+    .lumi__lista {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  /* Identificação (D70): frases em cápsulas, correndo em faixas de sentidos alternados sobre um
-     fundo hachurado; as pontas somem num esmaecido. */
+  .lumi__item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--brand-1);
+    border-radius: var(--radius-card);
+    background: var(--surface-1);
+    scroll-margin-top: 5rem;
+  }
+
+  .lumi__item > :global(.btn) {
+    margin-top: auto;
+    align-self: flex-start;
+  }
+
+  .lumi__titulo {
+    margin: 0;
+    font-size: var(--step-2);
+    line-height: 1.25;
+  }
+
+  .lumi__ficha {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+  }
+
+  .lumi__ficha dt,
+  .lumi__rotulo {
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+
+  .lumi__ficha dd {
+    margin: 2px 0 0;
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+
+  .lumi__metodos ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lumi__metodos a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0.3em 0.9em;
+    border: 1px solid color-mix(in srgb, var(--brand-1) 45%, transparent);
+    border-radius: var(--radius-pill);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .lumi__metodos a:hover {
+    background: color-mix(in srgb, var(--brand-1) 10%, transparent);
+  }
+
+  .lumi__pe {
+    margin: var(--space-7) 0 0;
+    text-align: center;
+  }
+
+  .faqs {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .formacoes :global(.formacao-secao:first-of-type) {
+    padding-top: var(--space-7);
+  }
+
+  /* Identificação (D70): só as frases, correndo em faixas de sentidos alternados; as pontas somem
+     num esmaecido fora da área de conteúdo. */
   /* As faixas encostam no fim do topo azul, sem respiro (pedido do Jonathan). */
   .identificacao {
     padding-top: 0;
   }
 
-  .identificacao .frases {
-    border-top: 0;
-  }
-
   .frases {
     position: relative;
     display: grid;
-    gap: var(--space-5);
+    gap: var(--space-4);
     padding-block: var(--space-7);
     overflow-x: clip;
-    border-block: 1px solid var(--line);
-    background-image: repeating-linear-gradient(
-      315deg,
-      var(--line) 0,
-      var(--line) 1px,
-      transparent 0,
-      transparent 50%
-    );
-    background-size: 10px 10px;
   }
 
   .frases__faixa {
@@ -485,33 +662,22 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
 
   .frases__lista {
     display: flex;
-    gap: var(--space-4);
+    gap: var(--space-7);
     margin: 0;
-    padding: 0 var(--space-4) 0 0;
+    padding: 0 var(--space-7) 0 0;
     list-style: none;
   }
 
+  /* Só a frase (pedido do Jonathan): sem cápsula, sem fundo; o espaço entre elas separa. */
   .frases__capsula {
     flex: none;
-    padding: 0.7em 1.4em;
+    padding-inline: 0.5em;
     font-family: var(--font-display);
-    font-size: var(--step-2);
+    font-size: var(--step-3);
     font-style: italic;
     line-height: 1.3;
     white-space: nowrap;
     color: var(--text-strong);
-    background: var(--surface-1);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-pill);
-    box-shadow: 0 1px 2px rgba(0, 5, 35, 0.06);
-    transition:
-      border-color var(--dur-1) ease,
-      box-shadow var(--dur-1) ease;
-  }
-
-  .frases__capsula:hover {
-    border-color: var(--filete);
-    box-shadow: 0 4px 14px rgba(0, 5, 35, 0.1);
   }
 
   .frases__capsula::before {
@@ -571,7 +737,6 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     justify-content: center;
     margin: 0;
   }
-
 
   .inicio__resumo {
     padding-bottom: var(--space-8);

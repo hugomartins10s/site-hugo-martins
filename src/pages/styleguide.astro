@@ -87,21 +87,21 @@ const rascunho = {
         <h1 class="display">Hugo Martins – Desenvolvimento de Potencial Humano</h1>
         <Lead>{rascunho.home}</Lead>
         <div class="sg-acoes">
-          <GlassButton href={url('/para-voce/')} tamanho="grande">
+          <GlassButton href={url('/#para-voce')} tamanho="grande">
             Para você
           </GlassButton>
-          <GlassButton href={url('/para-empresas/')} variante="secundario" tamanho="grande">
+          <GlassButton href={url('/#para-empresas')} variante="secundario" tamanho="grande">
             Para empresas
           </GlassButton>
         </div>
       </div>
       <div class="sg-destaques">
-        <FeaturedGlassCard titulo="Para você" href={url('/para-voce/')} eyebrow="Hugo Martins">
+        <FeaturedGlassCard titulo="Para você" href={url('/#para-voce')} eyebrow="Hugo Martins">
           <p>Quem compra é a pessoa. 10S, Potencial Humano e Potencial Corporativo.</p>
         </FeaturedGlassCard>
         <FeaturedGlassCard
           titulo="Para empresas"
-          href={url('/para-empresas/')}
+          href={url('/#para-empresas')}
           eyebrow="Lumi – Soluções Integradas"
         >
           <p>Quem compra é a empresa. Os contratos são firmados e faturados pela Lumi.</p>
@@ -245,8 +245,8 @@ const rascunho = {
       <span class="eyebrow">4 · Botões de vidro</span>
       <h2 id="sg-botoes">Primário, secundário e ícone</h2>
       <div class="sg-acoes">
-        <GlassButton href={url('/contato/')}>Falar com o Hugo</GlassButton>
-        <GlassButton href={url('/para-empresas/')} variante="secundario">
+        <GlassButton href={url('/')}>Falar com o Hugo</GlassButton>
+        <GlassButton href={url('/#para-empresas')} variante="secundario">
           Para empresas
         </GlassButton>
         <GlassButton
@@ -261,13 +261,13 @@ const rascunho = {
         <GlassButton type="button" variante="secundario">
           Botão &lt;button&gt;
         </GlassButton>
-        <GlassButton href={url('/contato/')} tamanho="grande">
+        <GlassButton href={url('/')} tamanho="grande">
           Grande
         </GlassButton>
       </div>
       <div class="sg-acoes sg-palco tema-navy">
-        <GlassButton href={url('/contato/')}>Falar com o Hugo</GlassButton>
-        <GlassButton href={url('/para-empresas/')} variante="secundario">
+        <GlassButton href={url('/')}>Falar com o Hugo</GlassButton>
+        <GlassButton href={url('/#para-empresas')} variante="secundario">
           Para empresas
         </GlassButton>
         <GlassButton
@@ -315,19 +315,15 @@ const rascunho = {
       <span class="eyebrow">6 · Superfícies sólidas</span>
       <h2 id="sg-cartoes">Cartões de produto</h2>
       <div class="grade">
-        <Card titulo="10S" href={url('/para-voce/#programa-10s')} eyebrow="Etapa de entrada">
+        <Card titulo="10S" href={url('/#programa-10s')} eyebrow="Etapa de entrada">
           <p>{rascunho.dezS}</p>
         </Card>
-        <Card
-          titulo="Potencial Humano"
-          href={url('/para-voce/#potencial-humano')}
-          eyebrow="Depois do 10S"
-        >
+        <Card titulo="Potencial Humano" href={url('/#potencial-humano')} eyebrow="Depois do 10S">
           <p>{rascunho.humano}</p>
         </Card>
         <Card
           titulo="Potencial Corporativo"
-          href={url('/para-voce/#potencial-corporativo')}
+          href={url('/#potencial-corporativo')}
           eyebrow="Depois do 10S"
         >
           <p>{rascunho.corporativo}</p>
@@ -459,8 +455,8 @@ const rascunho = {
         </h2>
         <Lead>{rascunho.lumi}</Lead>
         <div class="sg-acoes">
-          <GlassButton href={url('/contato/')}>Solicitar proposta</GlassButton>
-          <GlassButton href={url('/para-empresas/')} variante="secundario">
+          <GlassButton href={url('/')}>Solicitar proposta</GlassButton>
+          <GlassButton href={url('/#para-empresas')} variante="secundario">
             Treinamentos
           </GlassButton>
         </div>
@@ -470,23 +466,23 @@ const rascunho = {
       <div class="grade sg-lumi__cartoes">
         <Card
           titulo="Equipes de alta performance (All Stars)"
-          href={url('/para-empresas/#equipes-de-alta-performance-all-stars')}
+          href={url('/#equipes-de-alta-performance-all-stars')}
           eyebrow="Treinamento"
         />
         <Card
           titulo="Inteligência emocional e leitura corporal"
-          href={url('/para-empresas/#inteligencia-emocional-e-leitura-corporal')}
+          href={url('/#inteligencia-emocional-e-leitura-corporal')}
           eyebrow="Treinamento"
         />
         <Card
           titulo="Liderança de alta performance"
-          href={url('/para-empresas/#lideranca-de-alta-performance')}
+          href={url('/#lideranca-de-alta-performance')}
           eyebrow="Treinamento"
         />
       </div>
       <div class="sg-acoes">
-        <GlassButton href={url('/contato/')}>Solicitar proposta</GlassButton>
-        <GlassButton href={url('/para-empresas/')} variante="secundario">
+        <GlassButton href={url('/')}>Solicitar proposta</GlassButton>
+        <GlassButton href={url('/#para-empresas')} variante="secundario">
           Treinamentos
         </GlassButton>
       </div>
@@ -509,7 +505,7 @@ const rascunho = {
     </div>
   </section>
 
-  <StickyCta slot="depois" href={url('/contato/')} rotulo="Falar com o Hugo" />
+  <StickyCta slot="depois" href={url('/')} rotulo="Falar com o Hugo" />
 </Base>
 
 <style>

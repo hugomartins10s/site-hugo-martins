@@ -1,0 +1,359 @@
+---
+/**
+ * Mapa mental dos métodos de um produto, no estilo do grafo do Obsidian (D75): o produto no
+ * centro, os conceitos do Método que ele usa em volta e, mais para fora, o tema de cada conceito.
+ * Cada conceito é um link para a página dele em /metodo/.
+ *
+ * - SVG estático, gerado no build: funciona sem JS. Dois desenhos (largo e estreito), um por vez;
+ *   o escondido sai da leitura de tela com display: none. No celular é uma árvore vertical.
+ * - Os dados vêm da ligação conceito → produto (`produtosRelacionados`) e do tema do conceito.
+ * - Herda as cores da seção (`--acento`, `--text`...).
+ */
+import temas from '../../data/temas.json';
+import type { Conceito } from '../../lib/conceitos';
+import { caminhoDoConceito } from '../../lib/conceitos';
+import { url } from '../../lib/links';
+
+interface Props {
+  centro: string;
+  conceitos: Conceito[];
+}
+const { centro, conceitos } = Astro.props;
+
+type No = {
+  x: number;
+  y: number;
+  ancora: 'start' | 'middle' | 'end';
+  lado: 'cima' | 'baixo' | 'lado';
+};
+
+/** Quebra o rótulo em linhas de até `max` caracteres. */
+function linhas(texto: string, max: number): string[] {
+  const out: string[] = [];
+  for (const p of texto.split(' ')) {
+    const ult = out.at(-1);
+    if (ult !== undefined && (ult + ' ' + p).length <= max) out[out.length - 1] = `${ult} ${p}`;
+    else out.push(p);
+  }
+  return out;
+}
+
+function desenho(
+  l: number,
+  a: number,
+  fx: number,
+  r1: number,
+  r2: number,
+  max: number,
+  inicio2: number,
+) {
+  const cx = l / 2;
+  const cy = a / 2;
+  const n = conceitos.length;
+  const inicio = n === 2 ? inicio2 : -90;
+  const angulos = conceitos.map((_, i) => ((inicio + (i * 360) / n) * Math.PI) / 180);
+  const no = (ang: number, r: number): No => {
+    const x = cx + Math.cos(ang) * r * fx;
+    const y = cy + Math.sin(ang) * r;
+    // Rótulos sempre centrados: em cima do nó se ele está acima do centro, embaixo se não.
+    const ancora = 'middle' as const;
+    const lado = y < cy - 1 ? ('cima' as const) : ('baixo' as const);
+    return { x, y, ancora, lado };
+  };
+
+  // Temas: um nó por tema, no ângulo médio dos conceitos dele.
+  const porTema = new Map<string, number[]>();
+  conceitos.forEach((c, i) => {
+    const id = c.data.tema.id;
+    porTema.set(id, [...(porTema.get(id) ?? []), angulos[i]!]);
+  });
+  const temasNos = [...porTema.entries()].map(([id, angs]) => {
+    const ang = Math.atan2(
+      angs.reduce((s, x) => s + Math.sin(x), 0),
+      angs.reduce((s, x) => s + Math.cos(x), 0),
+    );
+    return { id, nome: temas.find((t) => t.id === id)?.nome ?? id, ...no(ang, r2) };
+  });
+
+  return {
+    l,
+    a,
+    max,
+    cx,
+    cy,
+    conceitos: conceitos.map((c, i) => ({
+      c,
+      href: url(caminhoDoConceito(c)),
+      tema: temasNos.find((t) => t.id === c.data.tema.id)!,
+      ...no(angulos[i]!, r1),
+    })),
+    temas: temasNos,
+  };
+}
+
+const desenhos = [{ classe: 'mapa__svg--largo', ...desenho(760, 450, 1.75, 105, 172, 24, -150) }];
+
+// Celular: árvore vertical (o radial fica apertado). Produto no alto, um ramo por método, com o
+// tema embaixo do nome.
+const PASSO = 104;
+const arvore = {
+  a: 70 + conceitos.length * PASSO,
+  ramos: conceitos.map((c, i) => {
+    const titulo = linhas(c.data.titulo, 26);
+    return {
+      c,
+      href: url(caminhoDoConceito(c)),
+      y: 100 + i * PASSO,
+      titulo,
+      tema: temas.find((t) => t.id === c.data.tema.id)?.nome ?? c.data.tema.id,
+    };
+  }),
+};
+
+/** Posição do rótulo em relação ao nó. */
+const rotulo = (n: No, raio: number) =>
+  n.lado === 'lado'
+    ? { x: n.x + (n.ancora === 'end' ? -(raio + 8) : raio + 8), y: n.y + 5 }
+    : n.lado === 'cima'
+      ? { x: n.x, y: n.y - raio - 10 }
+      : { x: n.x, y: n.y + raio + 20 };
+---
+
+<figure class="mapa">
+  {desenhos.map((d) => (
+    <svg
+      class:list={['mapa__svg', d.classe]}
+      viewBox={`0 0 ${d.l} ${d.a}`}
+      role="group"
+      aria-label={`Mapa dos métodos usados em ${centro}`}
+    >
+      {/* Arestas tema ← conceito (atrás de tudo) */}
+      {d.conceitos.map((n) => (
+        <line
+          class="mapa__aresta mapa__aresta--tema"
+          x1={n.x}
+          y1={n.y}
+          x2={n.tema.x}
+          y2={n.tema.y}
+        />
+      ))}
+
+      {/* Temas: nós pequenos, sem link */}
+      {d.temas.map((t) => {
+        const r = rotulo(t, 5);
+        const ls = linhas(t.nome, d.max);
+        const sobe = t.lado === 'cima' ? -(ls.length - 1) * 15 : 0;
+        return (
+          <g class="mapa__tema" aria-hidden="true">
+            <circle cx={t.x} cy={t.y} r="5" />
+            <text x={r.x} y={r.y + sobe} text-anchor={t.ancora}>
+              {ls.map((linha, i) => (
+                <tspan x={r.x} dy={i === 0 ? 0 : 15}>
+                  {linha}
+                </tspan>
+              ))}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Conceitos: link para a página do método; a aresta até o centro acende junto. */}
+      {d.conceitos.map((n) => {
+        const r = rotulo(n, 10);
+        const ls = linhas(n.c.data.titulo, d.max);
+        const sobe = n.lado === 'cima' ? -(ls.length - 1) * 16 : 0;
+        return (
+          <a class="mapa__conceito" href={n.href} aria-label={`Método: ${n.c.data.titulo}`}>
+            <line class="mapa__aresta" x1={d.cx} y1={d.cy} x2={n.x} y2={n.y} />
+            <circle class="mapa__halo" cx={n.x} cy={n.y} r="20" />
+            <circle class="mapa__no" cx={n.x} cy={n.y} r="10" />
+            <text x={r.x} y={r.y + sobe} text-anchor={n.ancora}>
+              {ls.map((linha, i) => (
+                <tspan x={r.x} dy={i === 0 ? 0 : 16}>
+                  {linha}
+                </tspan>
+              ))}
+            </text>
+          </a>
+        );
+      })}
+
+      {/* Centro: o produto */}
+      <g class="mapa__centro" aria-hidden="true">
+        <circle class="mapa__centro-halo" cx={d.cx} cy={d.cy} r="34" />
+        <circle cx={d.cx} cy={d.cy} r="17" />
+        <text x={d.cx} y={d.cy + 44} text-anchor="middle">
+          {centro}
+        </text>
+      </g>
+    </svg>
+  ))}
+  <svg
+    class="mapa__svg mapa__svg--estreito"
+    viewBox={`0 0 360 ${arvore.a}`}
+    role="group"
+    aria-label={`Mapa dos métodos usados em ${centro}`}
+  >
+    <line class="mapa__aresta" x1="28" y1="30" x2="28" y2={arvore.ramos.at(-1)!.y - 30} />
+    {arvore.ramos.map((r) => (
+      <a class="mapa__conceito" href={r.href} aria-label={`Método: ${r.c.data.titulo}`}>
+        <path class="mapa__aresta" d={`M28 ${r.y - 30} Q28 ${r.y} 62 ${r.y}`} fill="none" />
+        <circle class="mapa__halo" cx="70" cy={r.y} r="17" />
+        <circle class="mapa__no" cx="70" cy={r.y} r="9" />
+        <text x="96" y={r.y + 5 - (r.titulo.length - 1) * 9}>
+          {r.titulo.map((linha, i) => (
+            <tspan x="96" dy={i === 0 ? 0 : 18}>
+              {linha}
+            </tspan>
+          ))}
+        </text>
+        <g class="mapa__tema" aria-hidden="true">
+          <circle cx="101" cy={r.y + 5 + (r.titulo.length - 1) * 9 + 19} r="4" />
+          <text x="111" y={r.y + 5 + (r.titulo.length - 1) * 9 + 24}>
+            {r.tema}
+          </text>
+        </g>
+      </a>
+    ))}
+    <g class="mapa__centro" aria-hidden="true">
+      <circle class="mapa__centro-halo" cx="28" cy="30" r="26" />
+      <circle cx="28" cy="30" r="13" />
+      <text x="62" y="37">
+        {centro}
+      </text>
+    </g>
+  </svg>
+  <figcaption class="mapa__legenda">Toque num método para abrir a página dele.</figcaption>
+</figure>
+
+<style>
+  .mapa {
+    margin: 0;
+  }
+
+  .mapa__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font-family: var(--font-body);
+  }
+
+  .mapa__svg--estreito {
+    display: none;
+  }
+
+  @media (max-width: 40rem) {
+    .mapa__svg--largo {
+      display: none;
+    }
+
+    .mapa__svg--estreito {
+      display: block;
+    }
+  }
+
+  .mapa__aresta {
+    stroke: color-mix(in srgb, var(--acento) 45%, transparent);
+    stroke-width: 1.2;
+    transition:
+      stroke var(--dur-2) var(--ease),
+      stroke-width var(--dur-2) var(--ease);
+  }
+
+  .mapa__aresta--tema {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+  }
+
+  .mapa__tema circle {
+    fill: var(--text-muted);
+  }
+
+  .mapa__tema text {
+    fill: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .mapa__conceito {
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .mapa__no {
+    fill: var(--acento);
+    transition: r var(--dur-2) var(--ease);
+  }
+
+  .mapa__halo {
+    fill: color-mix(in srgb, var(--acento) 16%, transparent);
+    transition: r var(--dur-2) var(--ease);
+  }
+
+  .mapa__conceito text {
+    fill: var(--text-strong);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .mapa__conceito:hover .mapa__aresta,
+  .mapa__conceito:focus-visible .mapa__aresta {
+    stroke: var(--acento);
+    stroke-width: 2;
+  }
+
+  .mapa__conceito:hover .mapa__no,
+  .mapa__conceito:focus-visible .mapa__no {
+    r: 13;
+  }
+
+  .mapa__conceito:hover .mapa__halo,
+  .mapa__conceito:focus-visible .mapa__halo {
+    r: 26;
+  }
+
+  .mapa__conceito:hover text,
+  .mapa__conceito:focus-visible text {
+    fill: var(--acento);
+    text-decoration: underline;
+  }
+
+  .mapa__conceito:focus-visible {
+    outline: none;
+  }
+
+  .mapa__centro circle {
+    fill: var(--text-strong);
+  }
+
+  .mapa__centro .mapa__centro-halo {
+    fill: color-mix(in srgb, var(--text-strong) 10%, transparent);
+  }
+
+  .mapa__centro text {
+    fill: var(--text-strong);
+    font-family: var(--font-display);
+    font-size: 18px;
+  }
+
+  .mapa__svg--estreito .mapa__conceito text {
+    font-size: 17px;
+  }
+
+  .mapa__svg--estreito .mapa__tema text {
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  .mapa__svg--estreito .mapa__centro text {
+    font-size: 21px;
+  }
+
+  .mapa__legenda {
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    text-align: center;
+    color: var(--text-muted);
+  }
+</style>

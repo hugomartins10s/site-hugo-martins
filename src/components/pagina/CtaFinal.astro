@@ -1,22 +1,23 @@
 ---
 /**
- * Chamada final da página (spec 5, item 7): título curto e botões para o contato e o WhatsApp.
+ * Chamada final da página (spec 5, item 7): título curto e o botão de WhatsApp com mensagem
+ * pronta (D74; não há mais página de contato).
  * Fica numa faixa navy, como o topo. Sem texto de venda: só a ação.
  */
 import GlassButton from '../glass/GlassButton.astro';
 import WhatsApp from '../icones/WhatsApp.astro';
-import { linkWhatsApp } from '../../lib/empresa';
-import { url } from '../../lib/links';
+import { whatsappGeral } from '../../lib/mensagens';
 
 interface Props {
   titulo?: string;
   rotulo?: string;
+  /** Link de WhatsApp (lib/mensagens.ts). */
   href?: string;
 }
 const {
   titulo = 'Falar com o Hugo',
-  rotulo = 'Falar com o Hugo',
-  href = '/contato/',
+  rotulo = 'Falar com o Hugo no WhatsApp',
+  href = whatsappGeral(),
 } = Astro.props;
 ---
 
@@ -27,18 +28,9 @@ const {
       <slot />
     </div>
     <div class="acoes">
-      <GlassButton href={url(href)} tamanho="grande">
-        {rotulo}
-      </GlassButton>
-      <GlassButton
-        href={linkWhatsApp()}
-        variante="secundario"
-        tamanho="grande"
-        rel="noopener"
-        target="_blank"
-      >
+      <GlassButton href={href} tamanho="grande" rel="noopener" target="_blank">
         <WhatsApp tamanho={20} />
-        WhatsApp
+        {rotulo}
       </GlassButton>
     </div>
   </div>

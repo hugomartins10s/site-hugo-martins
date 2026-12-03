@@ -5,7 +5,7 @@
  * só com a marca.
  *
  * - Abas: Início, Para você, Empresas, Hugo e Mais. "Mais" abre, de baixo para cima, a folha com o
- *   menu inteiro (frentes com os programas, Método, Blog) e os botões de contato e WhatsApp.
+ *   menu inteiro (frentes com os programas, Método, Sobre o Hugo, Blog) e o botão de WhatsApp.
  * - Funciona sem JS: as abas são links e "Mais" é um <details>. O JS só fecha a folha com Esc,
  *   com toque fora e ao tocar num link dela (as âncoras da mesma página não recarregam).
  * - O vidro fica numa camada própria (.abas__vidro): backdrop-filter no contêiner prenderia a
@@ -13,7 +13,7 @@
  * - [data-vidro-auto]: escura sobre áreas navy, clara sobre o papel, como o cabeçalho (D50).
  */
 import navegacao from '../../data/navegacao.json';
-import { linkWhatsApp } from '../../lib/empresa';
+import { whatsappGeral } from '../../lib/mensagens';
 import { frenteDoItem } from '../../lib/frentes';
 import { url } from '../../lib/links';
 import GlassButton from './GlassButton.astro';
@@ -26,8 +26,8 @@ const ativa = (href: string) =>
 
 const abas = [
   { rotulo: 'Início', href: '/', icone: 'inicio' },
-  { rotulo: 'Para você', href: '/para-voce/', icone: 'pessoa' },
-  { rotulo: 'Empresas', href: '/para-empresas/', icone: 'empresa' },
+  { rotulo: 'Para você', href: '/#para-voce', icone: 'pessoa' },
+  { rotulo: 'Empresas', href: '/#para-empresas', icone: 'empresa' },
   { rotulo: 'Hugo', href: '/hugo-martins/', icone: 'hugo' },
 ] as const;
 ---
@@ -114,18 +114,9 @@ const abas = [
               })}
             </ul>
             <div class="abas__folha-acoes">
-              <GlassButton href={url(navegacao.cta.href)} tamanho="grande">
-                {navegacao.cta.rotulo}
-              </GlassButton>
-              <GlassButton
-                href={linkWhatsApp()}
-                variante="secundario"
-                tamanho="grande"
-                rel="noopener"
-                target="_blank"
-              >
+              <GlassButton href={whatsappGeral()} tamanho="grande" rel="noopener" target="_blank">
                 <WhatsApp tamanho={20} />
-                WhatsApp
+                {navegacao.cta.rotulo}
               </GlassButton>
             </div>
           </div>

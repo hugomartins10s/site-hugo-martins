@@ -2,37 +2,37 @@
   "principal": [
     {
       "rotulo": "Para você",
-      "href": "/para-voce/",
+      "href": "/#para-voce",
       "filhos": [
         {
           "rotulo": "10S",
-          "href": "/para-voce/#programa-10s"
+          "href": "/#programa-10s"
         },
         {
           "rotulo": "Potencial Humano",
-          "href": "/para-voce/#potencial-humano"
+          "href": "/#potencial-humano"
         },
         {
           "rotulo": "Potencial Corporativo",
-          "href": "/para-voce/#potencial-corporativo"
+          "href": "/#potencial-corporativo"
         }
       ]
     },
     {
       "rotulo": "Para empresas",
-      "href": "/para-empresas/",
+      "href": "/#para-empresas",
       "filhos": [
         {
           "rotulo": "Equipes de alta performance (All Stars)",
-          "href": "/para-empresas/#equipes-de-alta-performance-all-stars"
+          "href": "/#equipes-de-alta-performance-all-stars"
         },
         {
           "rotulo": "Inteligência emocional e leitura corporal",
-          "href": "/para-empresas/#inteligencia-emocional-e-leitura-corporal"
+          "href": "/#inteligencia-emocional-e-leitura-corporal"
         },
         {
           "rotulo": "Liderança de alta performance",
-          "href": "/para-empresas/#lideranca-de-alta-performance"
+          "href": "/#lideranca-de-alta-performance"
         }
       ]
     },
@@ -41,7 +41,7 @@
       "href": "/metodo/"
     },
     {
-      "rotulo": "Hugo Martins",
+      "rotulo": "Sobre o Hugo",
       "href": "/hugo-martins/"
     },
     {
@@ -51,33 +51,29 @@
   ],
   "cta": {
     "rotulo": "Falar com o Hugo",
-    "href": "/contato/"
+    "href": "whatsapp"
   },
   "rodape": {
     "site": [
+      {
+        "rotulo": "Para você",
+        "href": "/#para-voce"
+      },
+      {
+        "rotulo": "Para empresas",
+        "href": "/#para-empresas"
+      },
       {
         "rotulo": "Método",
         "href": "/metodo/"
       },
       {
-        "rotulo": "Hugo Martins",
+        "rotulo": "Sobre o Hugo",
         "href": "/hugo-martins/"
       },
       {
         "rotulo": "Blog",
         "href": "/blog/"
-      },
-      {
-        "rotulo": "Perguntas frequentes",
-        "href": "/perguntas-frequentes/"
-      },
-      {
-        "rotulo": "Imprensa",
-        "href": "/imprensa/"
-      },
-      {
-        "rotulo": "Contato",
-        "href": "/contato/"
       }
     ],
     "legal": [
