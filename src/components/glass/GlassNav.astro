@@ -4,21 +4,17 @@
  *
  * - No celular e no tablet o topo fica só com a marca; o menu vai para a barra de abas de baixo
  *   (TabBar.astro, D71).
- * - Funciona sem JS: os submenus são <details>. O JS só abre os submenus no
- *   hover (mouse), deixa um aberto por vez e fecha com Esc e com clique fora.
- * - "Para você" e "Para empresas" abrem um painel com a frente (o que ela é), a visão geral e os
- *   três produtos. Os textos são os [C] da spec 3.1 (lib/frentes.ts).
- * - O vidro fica numa camada própria (.nav__vidro), não no <header>: um elemento com
- *   backdrop-filter isolaria o backdrop dos filhos e os painéis de vidro perderiam o efeito.
+ * - Só os links das seções, sem submenus (D131): "Para você" e "Para empresas" levam às seções
+ *   da Home, que o script marca conforme a rolagem (D118).
+ * - O vidro fica numa camada própria (.nav__vidro), não no <header>.
  * - Liquid Glass fosco e transparente (D50): escuro sobre as áreas navy, claro sobre o papel. Quem
  *   alterna é o script de Base.astro ([data-vidro-auto]); sem JS fica o vidro navy quase opaco.
  * - É a moldura do site inteiro: usa sempre as fontes e cores Hugo Martins, também nas páginas
- *   da Lumi (onde a marca Lumi aparece só no painel "Para empresas", com o logo dela).
+ *   da Lumi.
  */
 import navegacao from '../../data/navegacao.json';
 import { empresa } from '../../lib/empresa';
 import { whatsappGeral } from '../../lib/mensagens';
-import { frenteDoItem } from '../../lib/frentes';
 import { url } from '../../lib/links';
 import GlassButton from './GlassButton.astro';
 
@@ -66,88 +62,19 @@ const ativo = (href: string) => {
 
     <nav class="nav__principal" aria-label="Principal">
       <ul class="nav__lista">
-        {navegacao.principal.map((item) => {
-          const frente = frenteDoItem(item.href);
-          return (
-            <li class="nav__item">
-              {item.filhos ? (
-                <details class="nav__sub" data-nav-details data-nav-hover>
-                  <summary
-                    class:list={['nav__link', ativo(item.href) && 'nav__link--ativo']}
-                    data-secao-nav={secaoDe(item.href)}
-                  >
-                    {item.rotulo}
-                    <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12">
-                      <path
-                        d="M2.5 4.5 6 8 9.5 4.5"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      />
-                    </svg>
-                  </summary>
-                  <div class="nav__painel vidro vidro--painel">
-                    <div class="nav__painel-frente">
-                      {frente?.lumi ? (
-                        <>
-                          <img
-                            class="nav__painel-lumi nav__logo--navy"
-                            src={url('/brand/lumi-branco.svg')}
-                            width="2777"
-                            height="979"
-                            alt={frente.marca}
-                            loading="lazy"
-                          />
-                          <img
-                            class="nav__painel-lumi nav__logo--claro"
-                            src={url('/brand/lumi.svg')}
-                            width="2777"
-                            height="979"
-                            alt={frente.marca}
-                            loading="lazy"
-                          />
-                        </>
-                      ) : (
-                        <p class="nav__painel-marca">{frente?.marca}</p>
-                      )}
-                      <p class="nav__painel-quem">{frente?.quem}</p>
-                      <a
-                        class="link-seta nav__painel-geral"
-                        href={url(item.href)}
-                        aria-current={atual === url(item.href) ? 'page' : undefined}
-                      >
-                        Visão geral
-                      </a>
-                    </div>
-                    <ul class="nav__painel-lista">
-                      {item.filhos.map((filho) => (
-                        <li>
-                          <a
-                            href={url(filho.href)}
-                            aria-current={atual === url(filho.href) ? 'page' : undefined}
-                          >
-                            {filho.rotulo}
-                            <span aria-hidden="true">→</span>
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </details>
-              ) : (
-                <a
-                  class:list={['nav__link', ativo(item.href) && 'nav__link--ativo']}
-                  href={url(item.href)}
-                  aria-current={atual === url(item.href) ? 'page' : undefined}
-                >
-                  {item.rotulo}
-                </a>
-              )}
-            </li>
-          );
-        })}
+        {/* D131: só os links das seções, sem os painéis de submenu. */}
+        {navegacao.principal.map((item) => (
+          <li class="nav__item">
+            <a
+              class:list={['nav__link', ativo(item.href) && 'nav__link--ativo']}
+              href={url(item.href)}
+              aria-current={atual === url(item.href) ? 'page' : undefined}
+              data-secao-nav={secaoDe(item.href)}
+            >
+              {item.rotulo}
+            </a>
+          </li>
+        ))}
       </ul>
     </nav>
 
@@ -196,51 +123,6 @@ const ativo = (href: string) => {
     addEventListener('hashchange', agendar);
     addEventListener('resize', agendar);
     atualizar();
-  }
-
-  // Aprimoramento: abre no hover (só com mouse), um painel por vez; Esc e clique fora fecham.
-  const cabecalho = document.querySelector<HTMLElement>('[data-nav]');
-  if (cabecalho) {
-    const todos = [...cabecalho.querySelectorAll<HTMLDetailsElement>('[data-nav-details]')];
-    const fechar = (exceto?: HTMLDetailsElement) =>
-      todos.forEach((d) => d !== exceto && d.removeAttribute('open'));
-
-    todos.forEach((d) => d.addEventListener('toggle', () => d.open && fechar(d)));
-
-    const mouse = matchMedia('(hover: hover) and (pointer: fine)');
-    cabecalho.querySelectorAll<HTMLDetailsElement>('[data-nav-hover]').forEach((d) => {
-      let timer: number | undefined;
-      const item = d.closest('li')!;
-      item.addEventListener('pointerenter', () => {
-        if (!mouse.matches) return;
-        clearTimeout(timer);
-        d.open = true;
-      });
-      item.addEventListener('pointerleave', () => {
-        if (!mouse.matches) return;
-        timer = window.setTimeout(() => d.removeAttribute('open'), 160);
-      });
-      // Com mouse, o hover já abriu: o clique no rótulo não pode fechar o painel.
-      d.querySelector('summary')!.addEventListener('click', (e) => {
-        if (!mouse.matches || (e as PointerEvent).pointerType !== 'mouse') return;
-        e.preventDefault();
-        d.open = true;
-      });
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      const aberto = todos.find((d) => d.open);
-      if (aberto) {
-        aberto.removeAttribute('open');
-        aberto.querySelector('summary')?.focus();
-      }
-    });
-
-    document.addEventListener('click', (e) => {
-      if (!(e.target instanceof Node)) return;
-      todos.forEach((d) => d.open && !d.contains(e.target as Node) && d.removeAttribute('open'));
-    });
   }
 </script>
 
@@ -376,24 +258,10 @@ const ativo = (href: string) => {
       background var(--dur-1) var(--ease);
   }
 
-  .nav__link::-webkit-details-marker {
-    display: none;
-  }
-
-  .nav__link:hover,
-  .nav__sub[open] > .nav__link {
+  .nav__link:hover {
     color: var(--text-strong);
     background: color-mix(in srgb, var(--text-strong) 8%, transparent);
     text-decoration: none;
-  }
-
-  .nav__link svg {
-    opacity: 0.7;
-    transition: transform var(--dur-2) var(--ease);
-  }
-
-  .nav__sub[open] > .nav__link svg {
-    transform: rotate(180deg);
   }
 
   /* Seção atual: texto cheio e um ponto teal embaixo. */
@@ -411,134 +279,6 @@ const ativo = (href: string) => {
     border-radius: 50%;
     background: var(--eyebrow);
     transform: translateX(-50%);
-  }
-
-  .nav__sub > .nav__link--ativo::after {
-    left: calc(50% - 9px);
-  }
-
-  /* ---------- Painel das frentes ---------- */
-
-  .nav__painel {
-    position: absolute;
-    top: calc(100% + 18px);
-    left: -1rem;
-    display: grid;
-    grid-template-columns: 13.5rem minmax(0, 1fr);
-    gap: var(--space-2);
-    width: 38rem;
-    padding: var(--space-3);
-    animation: painel-entra var(--dur-2) var(--ease);
-  }
-
-  /* Ponte invisível entre o link e o painel: o hover não cai no vão. */
-  .nav__painel::before {
-    content: '';
-    position: absolute;
-    inset: -20px 0 100%;
-  }
-
-  @keyframes painel-entra {
-    from {
-      opacity: 0;
-      transform: translateY(-6px);
-    }
-  }
-
-  .nav__painel-frente {
-    display: flex;
-    flex-direction: column;
-    padding: var(--space-4);
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--text-strong) 5%, transparent);
-  }
-
-  .nav__painel-marca {
-    margin: 0 0 var(--space-2);
-    font-family: var(--font-display);
-    font-size: 1.375rem;
-    line-height: 1.15;
-    color: var(--text-strong);
-  }
-
-  .nav__painel-lumi {
-    width: 120px;
-    height: auto;
-    margin-bottom: var(--space-3);
-  }
-
-  .nav__painel-quem {
-    margin: 0 0 var(--space-4);
-    font-size: 0.9375rem;
-    line-height: 1.45;
-    color: var(--text-muted);
-  }
-
-  .nav__painel-geral {
-    margin-top: auto;
-    min-height: 32px;
-    font-size: 0.9375rem;
-    color: var(--text-strong);
-  }
-
-  .nav__painel-geral::after {
-    color: var(--eyebrow);
-  }
-
-  .nav__painel-geral:hover {
-    color: var(--text-strong);
-  }
-
-  .nav__painel-lista {
-    display: grid;
-    align-content: start;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .nav__painel-lista a {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    min-height: 56px;
-    padding: var(--space-2) var(--space-4);
-    border-radius: 14px;
-    font-family: var(--font-display);
-    font-size: 1.125rem;
-    line-height: 1.25;
-    color: var(--text-strong);
-    text-decoration: none;
-    transition: background var(--dur-1) var(--ease);
-  }
-
-  .nav__painel-lista li + li a {
-    box-shadow: 0 -1px 0 var(--line);
-  }
-
-  .nav__painel-lista span {
-    flex: none;
-    font-family: var(--font-ui);
-    color: var(--eyebrow);
-    opacity: 0;
-    transform: translateX(-6px);
-    transition:
-      opacity var(--dur-2) var(--ease),
-      transform var(--dur-2) var(--ease);
-  }
-
-  .nav__painel-lista a:hover,
-  .nav__painel-lista a[aria-current='page'] {
-    background: color-mix(in srgb, var(--text-strong) 8%, transparent);
-    box-shadow: none;
-  }
-
-  .nav__painel-lista a:hover span,
-  .nav__painel-lista a:focus-visible span,
-  .nav__painel-lista a[aria-current='page'] span {
-    opacity: 1;
-    transform: none;
   }
 
   .nav :global(.nav__cta) {
