@@ -548,33 +548,11 @@ const ativo = (href: string) => {
 
   /* ---------- Celular e tablet ---------- */
 
-  /* Só a marca, numa pílula do tamanho dela, centralizada (o menu está embaixo, D71). */
+  /* D128: no celular e no tablet não há barra no topo; o menu é a barra de abas embaixo (D71).
+     O script acima continua marcando as abas pela seção na tela. */
   @media (max-width: 67.99rem) {
-    .nav__barra {
-      width: fit-content;
-      min-height: 56px;
-      padding: var(--space-1) var(--space-5);
-    }
-
-    .nav__principal,
-    .nav :global(.nav__cta) {
+    .nav {
       display: none;
-    }
-  }
-
-  @media (max-width: 30rem) {
-    .nav__logo {
-      width: 176px;
-    }
-  }
-
-  @media (max-width: 22rem) {
-    .nav .nav__logo,
-    .nav:not(.tema-navy) .nav__logo--claro {
-      display: none;
-    }
-    .nav__logo-compacto {
-      display: block;
     }
   }
 </style>

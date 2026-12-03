@@ -515,6 +515,16 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     scroll-margin-top: 5rem;
   }
 
+  /* D128: no celular, a seção para no alto da tela (não há barra no topo). */
+  @media (max-width: 67.99rem) {
+    :global(#para-voce),
+    :global(#para-empresas),
+    :global(#perguntas),
+    .lumi__item {
+      scroll-margin-top: 0;
+    }
+  }
+
   /* ---------- Para empresas: a Lumi, no papel, com a identidade dela ---------- */
 
   .lumi__cabeca {
