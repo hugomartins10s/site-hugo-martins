@@ -68,6 +68,24 @@ const corte = (() => {
  * colmeia (Potencial Corporativo, D101). */
 const forma = ehEntrada ? 'cerebro' : produto.id === 'potencial-humano' ? 'arvore' : 'colmeia';
 const artigo = f.nome === '10S' ? 'o 10S' : `o ${f.nome}`;
+/** Chamada acima do botão de WhatsApp, em cada formação (D94, D122). RASCUNHO DO CLAUDE (P45). */
+const chamadas: Record<string, { titulo: string; texto: string }> = {
+  '10s': {
+    titulo: 'Quer começar pelo 10S?',
+    texto: 'Fale com o Hugo pelo WhatsApp e tire suas dúvidas sobre a Terapia intensiva.',
+  },
+  'potencial-humano': {
+    titulo: 'Quer seguir para o Potencial Humano?',
+    texto:
+      'Ele vem depois do 10S. Fale com o Hugo pelo WhatsApp e tire suas dúvidas sobre o Potencial Humano.',
+  },
+  'potencial-corporativo': {
+    titulo: 'Quer seguir para o Potencial Corporativo?',
+    texto:
+      'Ele vem depois do 10S. Fale com o Hugo pelo WhatsApp e tire suas dúvidas sobre o Potencial Corporativo.',
+  },
+};
+const chamada = chamadas[produto.id];
 
 // Anéis do Potencial Humano: do centro (você) para fora, na ordem do fato.
 const aneis = itensFoco.length;
@@ -205,13 +223,11 @@ const lado = 2 * raio(aneis) + 8;
             <MapaCerebro centro={f.nome} produtoId={produto.id} forma={forma} />
           </div>
           <div class="formacao-secao__cta">
-            {/* D94: RASCUNHO DO CLAUDE (P45), título e texto da chamada precisam de revisão. */}
-            {ehEntrada && (
+            {/* D94, D122: RASCUNHO DO CLAUDE (P45), título e texto da chamada precisam de revisão. */}
+            {chamada && (
               <>
-                <p class="formacao-secao__cta-titulo">Quer começar pelo 10S?</p>
-                <p class="formacao-secao__cta-texto">
-                  Fale com o Hugo pelo WhatsApp e tire suas dúvidas sobre a Terapia intensiva.
-                </p>
+                <p class="formacao-secao__cta-titulo">{chamada.titulo}</p>
+                <p class="formacao-secao__cta-texto">{chamada.texto}</p>
               </>
             )}
             <GlassButton
