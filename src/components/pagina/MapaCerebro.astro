@@ -42,8 +42,13 @@ const c =
     : forma === 'colmeia'
       ? desenhaColmeia(produtoId)
       : desenhaCerebro(produtoId);
+/**
+ * D134: por enquanto nenhum ponto das redes abre a página do Método, e o card do ponto fica sem
+ * o botão "Ver no Método". Para voltar a ligar, troque para `true`.
+ */
+const LIGA_AO_METODO = false;
 const href = (conceito?: string) =>
-  conceito && existentes.has(conceito) ? url(caminhoDoConceito(conceito)) : null;
+  LIGA_AO_METODO && conceito && existentes.has(conceito) ? url(caminhoDoConceito(conceito)) : null;
 
 const ferramentas = c.nos.filter((n) => !n.hub).map((n) => ({ ...n, href: href(n.conceito) }));
 const hubs = c.nos.filter((n) => n.hub);
