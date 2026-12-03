@@ -35,9 +35,10 @@ export const cadeiaDoDestino = ['Pensamento', 'Emoção', 'Comportamento', 'Car�
 
 /**
  * O texto que acompanha a frase `biologia` na Home (D105): o que a psicossomática mostra e para
- * que o 10S existe. Texto do Jonathan, 03/12/2026, palavra por palavra. Não parafrasear.
+ * que o 10S existe. Texto do Jonathan, 03/12/2026, palavra por palavra; a versão menor substituiu
+ * a primeira (D111). Não parafrasear.
  */
 export const textoDaBiologia = [
-  'A psicossomática mostra que as emoções que não entendemos nem expressamos não desaparecem: o corpo guarda. O estresse constante mantém o organismo em alerta, e o que fica represado (mágoa, raiva, culpa, sensação de abandono) começa a aparecer como respiração curta, tensão, cansaço que não passa e desconfortos que sempre voltam. A maioria das pessoas trata o sintoma e segue receitas que servem para todo mundo, menos para ela, sem entender o recado.',
-  'O 10S existe para isso. São 10 sessões individuais, um tratamento de choque para você expurgar o que pesa, perceber o que o corpo sente antes que vire explosão, entender seus padrões e situar o momento de vida em que está. É limpar e adubar o terreno antes de plantar o jardim. Esse trabalho não substitui o acompanhamento médico. Ele caminha ao lado dele e escuta a história que o seu corpo está tentando contar.',
+  'Antes de fazer filosofia, escute a biologia: ela tem muito mais sabedoria. Toda emoção que você não entende nem expressa fica guardada no corpo. Um dia ela aparece como tensão, cansaço ou um desconforto que sempre volta.',
+  'O 10S são 10 sessões individuais para você soltar o que pesa, entender seus padrões e enxergar o momento de vida em que está. Elas não substituem o acompanhamento médico. Caminham ao lado dele para escutar o que o seu corpo está tentando dizer.',
 ];

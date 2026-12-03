@@ -18,6 +18,7 @@ import Lead from '../components/conteudo/Lead.astro';
 import Card from '../components/conteudo/Card.astro';
 import GlassButton from '../components/glass/GlassButton.astro';
 import CtaFinal from '../components/pagina/CtaFinal.astro';
+import PropostaForm from '../components/form/PropostaForm.astro';
 import FraseHugo from '../components/conteudo/FraseHugo.astro';
 import CadeiaDestino from '../components/conteudo/CadeiaDestino.astro';
 import { frases, textoDaBiologia } from '../lib/frases';
@@ -25,14 +26,11 @@ import { faixas, frasesDaPessoa } from '../lib/problemas';
 import { formacoes } from '../lib/formacoes';
 import EsteiraFormacoes from '../components/pagina/EsteiraFormacoes.astro';
 import FormacaoSecao from '../components/pagina/FormacaoSecao.astro';
-import { ancoraDoProduto, produtosDaFrente } from '../lib/produtos';
-import { conceitosDoProduto } from '../lib/conceitos';
+import { ancoraDoProduto, paginaDoPrograma, produtosDaFrente } from '../lib/produtos';
 import { getCollection } from 'astro:content';
-import Disclaimer from '../components/conteudo/Disclaimer.astro';
-import Faq from '../components/conteudo/Faq.astro';
+import FaqAbas from '../components/conteudo/FaqAbas.astro';
 import WhatsApp from '../components/icones/WhatsApp.astro';
-import { caminhoDoConceito } from '../lib/conceitos';
-import { whatsappDoProduto, whatsappEmpresa, whatsappGeral } from '../lib/mensagens';
+import { whatsappEmpresa, whatsappGeral } from '../lib/mensagens';
 import { empresa } from '../lib/empresa';
 import { url } from '../lib/links';
 import { pagina, tituloSeo } from '../lib/paginas';
@@ -46,12 +44,7 @@ const posts = (await postsOrdenados()).slice(0, 3);
 const produtosPessoais = await produtosDaFrente('pessoal');
 const paraVoce = await pagina('para-voce');
 const paraEmpresas = await pagina('para-empresas');
-const treinamentos = await Promise.all(
-  (await produtosDaFrente('empresas')).map(async (produto) => ({
-    produto,
-    conceitos: await conceitosDoProduto(produto.id),
-  })),
-);
+const treinamentos = await produtosDaFrente('empresas');
 const titulosFaq = {
   Empresa: 'Sobre o trabalho',
   '10S': 'Sobre o 10S',
@@ -59,10 +52,18 @@ const titulosFaq = {
   'Para empresas': 'Para empresas',
   Contato: 'Contato',
 } as const;
+const idsFaq: Record<keyof typeof titulosFaq, string> = {
+  Empresa: 'trabalho',
+  '10S': '10s',
+  Esteira: 'esteira',
+  'Para empresas': 'empresas',
+  Contato: 'contato',
+};
 const todasFaq = await getCollection('faq');
 const gruposFaq = (Object.keys(titulosFaq) as (keyof typeof titulosFaq)[])
   .map((grupo) => ({
     grupo,
+    id: idsFaq[grupo],
     titulo: titulosFaq[grupo],
     itens: todasFaq
       .filter((f) => f.data.grupo === grupo)
@@ -201,37 +202,17 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     {formacoesComProduto.map(({ formacao, produto }, i) => (
       <FormacaoSecao formacao={formacao} produto={produto} indice={i} />
     ))}
-    <div class="container formacoes__aviso">
-      <Disclaimer />
-    </div>
   </section>
 
-  {/* D105: a frase da biologia em destaque, centrada, com o texto da psicossomática embaixo. */}
-  <section class="secao tema-navy navy-profundo inicio__voz" aria-label="Escute a biologia">
+  {/* D105, D108–D110: a frase da biologia no modelo de depoimento, à esquerda, e o texto à
+      direita, em fundo branco. */}
+  <section class="secao inicio__voz" aria-label="Escute a biologia">
     <div class="container inicio__voz-miolo">
-      <FraseHugo frase={frases.biologia} centro />
+      <FraseHugo frase={frases.biologia} papel={pessoa.atuacao} />
       <div class="inicio__voz-texto">
         {textoDaBiologia.map((p) => (
           <p>{p}</p>
         ))}
-      </div>
-    </div>
-  </section>
-
-  {/* D105: Quem é Hugo Martins numa seção própria, logo abaixo da frase. */}
-  <section class="secao tema-navy inicio__hugo-secao" aria-labelledby="hugo">
-    <div class="container inicio__hugo">
-      <div>
-        <span class="eyebrow">{pessoa.atuacao}</span>
-        <h2 id="hugo">Quem é Hugo Martins</h2>
-      </div>
-      <div class="inicio__hugo-texto">
-        <p class="inicio__hugo-destaque">Criou {lista(pessoa.criacoes.map((c) => `o ${c}`))}.</p>
-        <p class="secao__pe">
-          <a class="link-seta" href={url('/hugo-martins/')}>
-            Quem é Hugo Martins: história e método
-          </a>
-        </p>
       </div>
     </div>
   </section>
@@ -260,9 +241,10 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
         </div>
       </div>
       <ul class="lumi__lista">
-        {treinamentos.map(({ produto, conceitos }) => (
+        {treinamentos.map((produto) => (
           <li id={ancoraDoProduto(produto)} class="lumi__item">
             <h3 class="lumi__titulo">{produto.data.titulo}</h3>
+            {produto.data.subtitulo && <p class="lumi__subtitulo">{produto.data.subtitulo}</p>}
             <dl class="lumi__ficha">
               {produto.data.fatos.map((x) => (
                 <div>
@@ -271,22 +253,16 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
                 </div>
               ))}
             </dl>
-            {conceitos.length > 0 && (
-              <div class="lumi__metodos">
-                <p class="lumi__rotulo">Métodos e ferramentas usados</p>
-                <ul>
-                  {conceitos.map((c) => (
-                    <li>
-                      <a href={url(caminhoDoConceito(c))}>{c.data.titulo}</a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <GlassButton href={whatsappDoProduto(produto.id)} rel="noopener" target="_blank">
-              <WhatsApp tamanho={18} />
-              Pedir proposta
-            </GlassButton>
+            {/* D117: os métodos foram para a página do programa; no card, os dois botões. */}
+            <div class="lumi__acoes">
+              <GlassButton href={url(paginaDoPrograma(produto))} variante="secundario">
+                Saber mais
+              </GlassButton>
+              {/* D119: o pedido de proposta é o formulário no fim da Home. */}
+              <GlassButton href={url('/#proposta')} data-programa={produto.id}>
+                Solicitar proposta
+              </GlassButton>
+            </div>
           </li>
         ))}
       </ul>
@@ -305,14 +281,35 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     </div>
   </section>
 
-  {/* Perguntas frequentes (D74): todas aqui; as da Lumi com a identidade dela. */}
-  <section id="perguntas" class="container secao faqs" aria-label="Perguntas frequentes">
-    {gruposFaq.map((g) => (
-      <div data-brand={g.grupo === 'Para empresas' ? 'lumi' : undefined}>
-        <Faq titulo={g.titulo} itens={g.itens} />
+  {/* D105/D112: Quem é Hugo Martins numa seção própria, depois de Para empresas. */}
+  <section class="secao tema-navy inicio__hugo-secao" aria-labelledby="hugo">
+    <div class="container inicio__hugo">
+      <div>
+        <span class="eyebrow">{pessoa.atuacao}</span>
+        <h2 id="hugo">Quem é Hugo Martins</h2>
       </div>
-    ))}
+      <div class="inicio__hugo-texto">
+        <p class="inicio__hugo-destaque">Criou {lista(pessoa.criacoes.map((c) => `o ${c}`))}.</p>
+        <p class="secao__pe">
+          <a class="link-seta" href={url('/hugo-martins/')}>
+            Quem é Hugo Martins: história e método
+          </a>
+        </p>
+      </div>
+    </div>
   </section>
+
+  {/* Perguntas frequentes (D74): todas aqui; as da Lumi com a identidade dela. */}
+  {/* D121: perguntas frequentes em abas, uma por assunto. */}
+  <FaqAbas
+    grupos={gruposFaq.map((g) => ({
+      id: g.id,
+      titulo: g.titulo,
+      itens: g.itens,
+      marca: g.grupo === 'Para empresas' ? 'lumi' : undefined,
+    }))}
+    descricao="As respostas, separadas por assunto."
+  />
 
   <section class="container secao centro inicio__metodo" aria-labelledby="metodo">
     <div class="secao__cabeca">
@@ -360,6 +357,8 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     </h2>
     <p>{p.data.resumo}</p>
   </section>
+
+  <PropostaForm treinamentos={treinamentos} />
 
   <CtaFinal titulo="Falar com o Hugo">
     <p>
@@ -534,10 +533,6 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     color: var(--text);
   }
 
-  .formacoes__aviso {
-    padding-block: var(--space-7);
-  }
-
   :global(#para-voce),
   :global(#para-empresas),
   :global(#perguntas) {
@@ -601,9 +596,21 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     scroll-margin-top: 5rem;
   }
 
-  .lumi__item > :global(.btn) {
+  /* D117: Saber mais e Solicitar proposta no pé do card. */
+  .lumi__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
     margin-top: auto;
-    align-self: flex-start;
+    padding-top: var(--space-2);
+  }
+
+  /* D114: o que o programa é, embaixo do nome (All Stars). */
+  .lumi__subtitulo {
+    margin: calc(-1 * var(--space-2)) 0 0;
+    font-size: var(--step-0);
+    line-height: 1.4;
+    color: var(--text-muted);
   }
 
   .lumi__titulo {
@@ -618,8 +625,7 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     margin: 0;
   }
 
-  .lumi__ficha dt,
-  .lumi__rotulo {
+  .lumi__ficha dt {
     margin: 0;
     font-size: var(--step--1);
     color: var(--text-muted);
@@ -631,39 +637,9 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     color: var(--text-strong);
   }
 
-  .lumi__metodos ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: var(--space-2) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .lumi__metodos a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
-    padding: 0.3em 0.9em;
-    border: 1px solid color-mix(in srgb, var(--brand-1) 45%, transparent);
-    border-radius: var(--radius-pill);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .lumi__metodos a:hover {
-    background: color-mix(in srgb, var(--brand-1) 10%, transparent);
-  }
-
   .lumi__pe {
     margin: var(--space-7) 0 0;
     text-align: center;
-  }
-
-  .faqs {
-    display: grid;
-    gap: var(--space-8);
   }
 
   /* Identificação (D70): só as frases, correndo em faixas de sentidos alternados; as pontas somem
@@ -836,23 +812,26 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     margin-bottom: var(--space-5);
   }
 
-  /* D105: a frase centrada e o texto embaixo, numa coluna de leitura. */
+  /* D105/D108/D110: a frase no modelo de depoimento na metade esquerda e os dois parágrafos na
+     direita, um abaixo do outro. No celular, a frase em cima e o texto embaixo. */
+  /* D109: a seção da frase em fundo branco, entre as formações e Para empresas. */
+  .inicio__voz {
+    background: #ffffff;
+  }
+
   .inicio__voz-miolo {
     display: grid;
-    justify-items: center;
-    gap: var(--space-7);
+    gap: var(--space-6);
   }
 
   .inicio__voz-texto {
     display: grid;
+    align-content: center;
     gap: var(--space-4);
-    max-width: 44rem;
-    padding-top: var(--space-6);
-    border-top: 1px solid var(--line);
-    text-align: center;
   }
 
   .inicio__voz-texto p {
+    max-width: none;
     margin: 0;
     font-size: var(--step-1);
     line-height: 1.65;
@@ -860,10 +839,22 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     text-wrap: pretty;
   }
 
-  /* No celular, o texto longo centrado fica difícil de ler: alinhado à esquerda. */
-  @media (max-width: 40rem) {
+  @media (min-width: 60rem) {
+    /* D120: a frase ocupa só a largura dela e o texto vem logo ao lado, sem o vão do meio. */
+    .inicio__voz-miolo {
+      grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-6);
+    }
+
+    .inicio__voz-miolo > :global(.frase) {
+      max-width: 30rem;
+    }
+
+    /* Um filete separa as duas metades. */
     .inicio__voz-texto {
-      text-align: left;
+      padding-left: var(--space-6);
+      border-left: 1px solid var(--line);
     }
   }
 

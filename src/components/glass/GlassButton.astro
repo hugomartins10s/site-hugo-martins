@@ -15,6 +15,8 @@ interface Props {
   class?: string;
   rel?: string;
   target?: HTMLAttributes<'a'>['target'];
+  /** Atributos `data-*` repassados ao elemento (ex.: `data-programa`, D119). */
+  [dado: `data-${string}`]: string | undefined;
 }
 
 const {
@@ -26,6 +28,7 @@ const {
   class: extra,
   rel,
   target,
+  ...dados
 } = Astro.props;
 
 const classes = [
@@ -39,11 +42,11 @@ const classes = [
 ---
 
 {href ? (
-  <a href={href} class:list={classes} aria-label={rotulo} rel={rel} target={target}>
+  <a href={href} class:list={classes} aria-label={rotulo} rel={rel} target={target} {...dados}>
     <slot />
   </a>
 ) : (
-  <button type={type} class:list={classes} aria-label={rotulo}>
+  <button type={type} class:list={classes} aria-label={rotulo} {...dados}>
     <slot />
   </button>
 )}

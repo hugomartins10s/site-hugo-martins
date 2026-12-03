@@ -1,0 +1,293 @@
+---
+/**
+ * Pedido de proposta das empresas (D119), no fim da Home, com a identidade da Lumi. Os botões
+ * "Solicitar proposta" dos treinamentos trazem a pessoa para cá, com o treinamento já escolhido.
+ *
+ * Envio (spec 6.1): com `PUBLIC_FORM_ENDPOINT` definido no build, o formulário faz POST para lá
+ * (webhook do CRM, P29). Sem endpoint, o pedido sai pelo WhatsApp da Lumi já preenchido com os
+ * campos. Sem JS, cai no WhatsApp com a mensagem geral das empresas.
+ * Campos sólidos; só o botão é vidro (spec 9.1). Honeypot contra robôs, sem CAPTCHA.
+ */
+import GlassButton from '../glass/GlassButton.astro';
+import { empresa, linkWhatsApp } from '../../lib/empresa';
+import { url } from '../../lib/links';
+import { mensagemEmpresa } from '../../lib/mensagens';
+import type { Produto } from '../../lib/produtos';
+
+interface Props {
+  treinamentos: Produto[];
+}
+const { treinamentos } = Astro.props;
+
+const endpoint = import.meta.env.PUBLIC_FORM_ENDPOINT as string | undefined;
+const whatsapp = linkWhatsApp();
+---
+
+<section
+  id="proposta"
+  class="secao proposta"
+  data-brand="lumi"
+  data-secao-de="para-empresas"
+  aria-labelledby="proposta-titulo"
+>
+  <div class="container proposta__grade">
+    <div class="proposta__texto">
+      <img
+        class="proposta__logo"
+        src={url('/brand/lumi.svg')}
+        width="2777"
+        height="979"
+        alt={empresa.marcas.empresas.nome}
+        loading="lazy"
+      />
+      <span class="eyebrow">Para empresas</span>
+      <h2 id="proposta-titulo">Solicitar proposta</h2>
+      <p>
+        Conte quem é a sua empresa e qual treinamento interessa. A Lumi responde com uma proposta
+        para a sua equipe.
+      </p>
+    </div>
+
+    <form
+      class="proposta__form"
+      action={endpoint ?? whatsapp}
+      method={endpoint ? 'post' : 'get'}
+      target={endpoint ? undefined : '_blank'}
+      data-endpoint={endpoint}
+      data-whatsapp={whatsapp}
+    >
+      {/* Sem JS e sem endpoint, o WhatsApp recebe só este texto (os outros campos ele ignora). */}
+      {!endpoint && <input type="hidden" name="text" value={mensagemEmpresa} />}
+
+      <div class="campo">
+        <label for="proposta-nome">Seu nome</label>
+        <input type="text" id="proposta-nome" name="nome" autocomplete="name" required />
+      </div>
+      <div class="campo">
+        <label for="proposta-empresa">Empresa</label>
+        <input
+          type="text"
+          id="proposta-empresa"
+          name="empresa"
+          autocomplete="organization"
+          required
+        />
+      </div>
+      <div class="campo">
+        <label for="proposta-cargo">
+          Seu cargo <span class="proposta__opcional">(opcional)</span>
+        </label>
+        <input type="text" id="proposta-cargo" name="cargo" autocomplete="organization-title" />
+      </div>
+      <div class="campo">
+        <label for="proposta-email">E-mail</label>
+        <input id="proposta-email" name="email" type="email" autocomplete="email" required />
+      </div>
+      <div class="campo">
+        <label for="proposta-telefone">
+          WhatsApp <span class="proposta__opcional">(opcional)</span>
+        </label>
+        <input id="proposta-telefone" name="telefone" type="tel" autocomplete="tel" />
+      </div>
+      <div class="campo">
+        <label for="proposta-programa">Treinamento de interesse</label>
+        <select id="proposta-programa" name="treinamento">
+          {treinamentos.map((t) => (
+            <option value={t.id} data-titulo={t.data.titulo}>
+              {t.data.titulo}
+            </option>
+          ))}
+          <option value="indefinido" data-titulo="Ainda não sei" selected>
+            Ainda não sei
+          </option>
+        </select>
+      </div>
+      <div class="campo proposta__largo">
+        <label for="proposta-mensagem">
+          Sobre a sua equipe <span class="proposta__opcional">(opcional)</span>
+        </label>
+        <textarea
+          id="proposta-mensagem"
+          name="mensagem"
+          rows="4"
+          placeholder="Quantas pessoas, que área, o que vocês procuram."
+        ></textarea>
+      </div>
+
+      {/* Honeypot: invisível para pessoas; robôs costumam preencher. */}
+      <div class="proposta__mel" aria-hidden="true">
+        <label for="proposta-site">Não preencha</label>
+        <input type="text" id="proposta-site" name="site" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <div class="proposta__envio proposta__largo">
+        <GlassButton type="submit" tamanho="grande">
+          Enviar pedido de proposta
+        </GlassButton>
+        <p class="proposta__nota">
+          {!endpoint && 'O pedido abre no WhatsApp da Lumi, já preenchido. '}
+          Usamos seus dados só para responder a este pedido (
+          <a href={url('/politica-de-privacidade/')}>política de privacidade</a>).
+        </p>
+        <p class="proposta__status" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  // D119: escolhe o treinamento do botão clicado e envia o pedido (WhatsApp ou endpoint).
+  import { guardaProgramaClicado, programaGuardado } from '../../lib/proposta';
+
+  const escolher = (id: string | null | undefined) => {
+    const select = document.querySelector<HTMLSelectElement>('#proposta-programa');
+    if (id && select && [...select.options].some((o) => o.value === id)) select.value = id;
+  };
+
+  // Os botões "Solicitar proposta" da Home escolhem na hora; os das páginas dos programas deixam
+  // o treinamento guardado para quando a Home abrir.
+  guardaProgramaClicado(escolher);
+  escolher(programaGuardado());
+
+  const form = document.querySelector<HTMLFormElement>('.proposta__form');
+  form?.addEventListener('submit', async (e) => {
+    const dados = new FormData(form);
+    const status = form.querySelector<HTMLElement>('.proposta__status');
+    e.preventDefault();
+    if (dados.get('site')) return; // robô
+
+    const { endpoint, whatsapp } = form.dataset;
+    if (!endpoint) {
+      const select = form.querySelector<HTMLSelectElement>('#proposta-programa');
+      const treinamento = select?.selectedOptions[0]?.dataset.titulo ?? '';
+      const linha = (rotulo: string, campo: string) => {
+        const valor = String(dados.get(campo) ?? '').trim();
+        return valor ? `${rotulo}: ${valor}` : '';
+      };
+      const texto = [
+        'Olá! Vim pelo site do Hugo Martins e quero uma proposta de treinamento para a minha empresa.',
+        '',
+        linha('Nome', 'nome'),
+        linha('Empresa', 'empresa'),
+        linha('Cargo', 'cargo'),
+        linha('E-mail', 'email'),
+        linha('WhatsApp', 'telefone'),
+        `Treinamento: ${treinamento}`,
+        linha('Sobre a equipe', 'mensagem'),
+      ]
+        .filter((l, i) => l || i === 1)
+        .join('\n');
+      const destino = `${whatsapp}?text=${encodeURIComponent(texto)}`;
+      const janela = window.open(destino, '_blank');
+      if (janela) janela.opener = null;
+      else location.href = destino;
+      return;
+    }
+
+    if (status) status.textContent = 'Enviando…';
+    try {
+      const resposta = await fetch(endpoint, { method: 'POST', body: dados });
+      if (!resposta.ok) throw new Error(String(resposta.status));
+      form.reset();
+      if (status)
+        status.textContent = 'Pedido enviado. A Lumi vai responder pelo e-mail informado.';
+    } catch {
+      if (status)
+        status.textContent =
+          'Não foi possível enviar agora. Tente de novo ou fale com a Lumi pelo WhatsApp.';
+    }
+  });
+</script>
+
+<style>
+  .proposta {
+    background: var(--surface-1);
+    border-top: 1px solid var(--line);
+  }
+
+  .proposta__grade {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .proposta__texto {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+  }
+
+  .proposta__texto h2 {
+    margin: 0;
+    font-size: var(--step-3);
+  }
+
+  .proposta__texto p {
+    margin: 0;
+    font-size: var(--step-1);
+    line-height: 1.6;
+  }
+
+  .proposta__logo {
+    width: 8.5rem;
+    height: auto;
+    margin-bottom: var(--space-3);
+  }
+
+  .proposta__form {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .proposta__form .campo + .campo {
+    margin-top: 0;
+  }
+
+  .proposta__opcional {
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .proposta__mel {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .proposta__envio {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  .proposta__nota,
+  .proposta__status {
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+
+  .proposta__status:empty {
+    display: none;
+  }
+
+  /* Desktop: texto à esquerda, formulário à direita, campos em duas colunas. */
+  @media (min-width: 48rem) {
+    .proposta__form {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-5) var(--space-5);
+    }
+
+    .proposta__largo {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .proposta__grade {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      gap: var(--space-9);
+    }
+  }
+</style>

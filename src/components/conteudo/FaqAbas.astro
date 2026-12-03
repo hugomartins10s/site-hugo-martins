@@ -1,0 +1,346 @@
+---
+/**
+ * Perguntas frequentes em abas, uma por assunto (D121, na Home), com as perguntas em sanfona.
+ *
+ * Sem JS, todos os grupos aparecem um embaixo do outro, com as respostas abertas: o texto inteiro
+ * está no HTML (spec 5). Com JS, aparecem as abas, só o grupo escolhido fica na tela e as
+ * respostas fecham; abrir uma pergunta fecha a outra do mesmo grupo.
+ * Sem marcação FAQPage (spec 2 e 8).
+ */
+interface Item {
+  pergunta: string;
+  resposta: string;
+}
+interface Grupo {
+  id: string;
+  titulo: string;
+  itens: Item[];
+  /** Identidade da marca no painel (a Lumi em "Para empresas"). */
+  marca?: string;
+}
+interface Props {
+  grupos: Grupo[];
+  titulo?: string;
+  descricao?: string;
+}
+const { grupos, titulo = 'Perguntas frequentes', descricao } = Astro.props;
+---
+
+<section id="perguntas" class="faq-abas secao" aria-labelledby="perguntas-titulo">
+  <div class="container">
+    <header class="faq-abas__cabeca">
+      <h2 id="perguntas-titulo">{titulo}</h2>
+      {descricao && <p>{descricao}</p>}
+    </header>
+
+    <div class="faq-abas__lista" role="tablist" aria-label="Assuntos" hidden>
+      {grupos.map((g, i) => (
+        <button
+          id={`faq-aba-${g.id}`}
+          class="faq-abas__aba"
+          type="button"
+          role="tab"
+          aria-selected={i === 0 ? 'true' : 'false'}
+          aria-controls={`faq-painel-${g.id}`}
+          tabindex={i === 0 ? 0 : -1}
+        >
+          {g.titulo}
+        </button>
+      ))}
+      <span class="faq-abas__marcador" aria-hidden="true"></span>
+    </div>
+
+    {grupos.map((g) => (
+      <div id={`faq-painel-${g.id}`} class="faq-abas__painel" data-brand={g.marca}>
+        <h3 class="faq-abas__grupo">{g.titulo}</h3>
+        {g.itens.map((item) => (
+          <details class="faq-abas__item" open>
+            <summary>
+              <span class="faq-abas__pergunta">{item.pergunta}</span>
+            </summary>
+            <p class="faq-abas__resposta">{item.resposta}</p>
+          </details>
+        ))}
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  // D121: liga as abas. Sem JS, nada disto roda e os grupos ficam empilhados e abertos.
+  for (const raiz of document.querySelectorAll<HTMLElement>('.faq-abas')) {
+    const lista = raiz.querySelector<HTMLElement>('[role="tablist"]');
+    const abas = [...raiz.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const paineis = [...raiz.querySelectorAll<HTMLElement>('.faq-abas__painel')];
+    const marcador = raiz.querySelector<HTMLElement>('.faq-abas__marcador');
+    if (!lista || !abas.length) continue;
+
+    raiz.classList.add('faq-abas--js');
+    lista.hidden = false;
+    paineis.forEach((p) => {
+      p.setAttribute('role', 'tabpanel');
+      p.setAttribute('aria-labelledby', p.id.replace('faq-painel-', 'faq-aba-'));
+      p.tabIndex = 0;
+      p.querySelectorAll('details').forEach((d) => (d.open = false));
+    });
+
+    const moverMarcador = (aba: HTMLElement) => {
+      if (!marcador) return;
+      marcador.style.width = `${aba.offsetWidth}px`;
+      marcador.style.transform = `translate(${aba.offsetLeft}px, ${aba.offsetTop + aba.offsetHeight}px)`;
+    };
+
+    const escolher = (indice: number, foco = false) => {
+      abas.forEach((aba, i) => {
+        const sim = i === indice;
+        aba.setAttribute('aria-selected', String(sim));
+        aba.tabIndex = sim ? 0 : -1;
+        paineis[i]!.hidden = !sim;
+        if (sim) {
+          moverMarcador(aba);
+          if (foco) aba.focus();
+        }
+      });
+      paineis[indice]?.querySelectorAll('details').forEach((d) => (d.open = false));
+    };
+
+    abas.forEach((aba, i) => {
+      aba.addEventListener('click', () => escolher(i));
+      aba.addEventListener('keydown', (e) => {
+        const alvo =
+          e.key === 'ArrowRight'
+            ? (i + 1) % abas.length
+            : e.key === 'ArrowLeft'
+              ? (i - 1 + abas.length) % abas.length
+              : e.key === 'Home'
+                ? 0
+                : e.key === 'End'
+                  ? abas.length - 1
+                  : null;
+        if (alvo === null) return;
+        e.preventDefault();
+        escolher(alvo, true);
+      });
+    });
+
+    // Uma resposta aberta por vez em cada grupo.
+    paineis.forEach((p) =>
+      p.addEventListener(
+        'toggle',
+        (e) => {
+          const aberto = e.target as HTMLDetailsElement;
+          if (!aberto.open) return;
+          p.querySelectorAll('details').forEach((d) => {
+            if (d !== aberto) d.open = false;
+          });
+        },
+        true,
+      ),
+    );
+
+    escolher(0);
+    addEventListener('resize', () => {
+      const ativa = abas.find((a) => a.getAttribute('aria-selected') === 'true');
+      if (ativa) moverMarcador(ativa);
+    });
+  }
+</script>
+
+<style>
+  .faq-abas__cabeca {
+    margin-bottom: var(--space-7);
+    text-align: center;
+  }
+
+  .faq-abas__cabeca h2 {
+    margin: 0;
+    font-size: var(--step-3);
+  }
+
+  .faq-abas__cabeca p {
+    max-width: none;
+    margin: var(--space-3) 0 0;
+    font-size: var(--step-1);
+    color: var(--text-muted);
+  }
+
+  /* Abas: linha de assuntos com o filete por baixo; o marcador desliza até a aba escolhida. */
+  .faq-abas__lista {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1) var(--space-2);
+    margin-bottom: var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .faq-abas__lista[hidden] {
+    display: none;
+  }
+
+  .faq-abas__aba {
+    min-height: var(--tap);
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color var(--dur-1) var(--ease);
+  }
+
+  .faq-abas__aba:hover {
+    color: var(--text-strong);
+  }
+
+  .faq-abas__aba[aria-selected='true'] {
+    color: var(--brand-2);
+  }
+
+  .faq-abas__aba:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+    border-radius: var(--radius-field);
+  }
+
+  .faq-abas__marcador {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 2px;
+    margin-top: -2px;
+    background: var(--brand-2);
+    pointer-events: none;
+    transition:
+      transform 250ms var(--ease),
+      width 250ms var(--ease);
+  }
+
+  /* Painéis. Sem JS, cada grupo tem o próprio título; com abas, o título fica só para leitores
+     de tela (a aba já diz qual é). */
+  .faq-abas__painel + .faq-abas__painel {
+    margin-top: var(--space-8);
+  }
+
+  .faq-abas__grupo {
+    margin: 0 0 var(--space-4);
+    font-size: var(--step-2);
+  }
+
+  .faq-abas--js .faq-abas__painel + .faq-abas__painel {
+    margin-top: 0;
+  }
+
+  .faq-abas--js .faq-abas__grupo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .faq-abas--js .faq-abas__painel:not([hidden]) {
+    animation: faq-entra 250ms var(--ease) both;
+  }
+
+  .faq-abas__painel:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 4px;
+    border-radius: var(--radius-card);
+  }
+
+  @keyframes faq-entra {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+
+  /* Perguntas em sanfona, cada uma num card. */
+  .faq-abas__item {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface-1);
+    transition: border-color var(--dur-1) var(--ease);
+  }
+
+  .faq-abas__item + .faq-abas__item {
+    margin-top: var(--space-3);
+  }
+
+  .faq-abas__item:hover,
+  .faq-abas__item[open] {
+    border-color: var(--brand-2);
+  }
+
+  .faq-abas__item summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: var(--tap);
+    padding: var(--space-4) var(--space-5);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .faq-abas__item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-abas__item summary:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-card);
+  }
+
+  .faq-abas__item summary::after {
+    content: '';
+    flex-shrink: 0;
+    width: 0.55em;
+    height: 0.55em;
+    border-right: 2px solid var(--text-muted);
+    border-bottom: 2px solid var(--text-muted);
+    transform: rotate(45deg) translateY(-25%);
+    transition: transform var(--dur-2, 250ms) var(--ease);
+  }
+
+  .faq-abas__item[open] summary::after {
+    transform: rotate(-135deg) translateX(-25%);
+  }
+
+  .faq-abas__pergunta {
+    font-family: var(--font-ui);
+    font-size: var(--step-1);
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+
+  .faq-abas__resposta {
+    max-width: none;
+    margin: 0;
+    padding: 0 var(--space-5) var(--space-5);
+    line-height: 1.65;
+    color: var(--text);
+  }
+
+  .faq-abas__item[open] .faq-abas__resposta {
+    animation: faq-entra 250ms var(--ease) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .faq-abas__marcador,
+    .faq-abas__item summary::after {
+      transition: none;
+    }
+
+    .faq-abas--js .faq-abas__painel:not([hidden]),
+    .faq-abas__item[open] .faq-abas__resposta {
+      animation: none;
+    }
+  }
+</style>

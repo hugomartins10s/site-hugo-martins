@@ -5,17 +5,22 @@
  * logo abaixo (por exemplo, "Quem é Hugo Martins" na Home).
  */
 import type { Frase } from '../../lib/frases';
+import { url } from '../../lib/links';
 
 interface Props {
   frase: Frase;
   class?: string;
-  /** Frase e nome centrados (D105, na Home). */
-  centro?: boolean;
+  /**
+   * Modelo de depoimento (D108, na Home): aspa grande e apagada atrás, a frase em texto corrido e,
+   * embaixo, a foto do Hugo com o nome e o papel. O texto do papel vem de quem chama.
+   */
+  papel?: string;
 }
-const { frase, class: extra, centro = false } = Astro.props;
+const { frase, class: extra, papel } = Astro.props;
+const depoimento = Boolean(papel);
 ---
 
-<figure class:list={['frase', { 'frase--centro': centro }, extra]}>
+<figure class:list={['frase', { 'frase--depoimento': depoimento }, extra]}>
   <blockquote class="frase__citacao">
     <p>
       {frase.texto
@@ -23,7 +28,25 @@ const { frase, class: extra, centro = false } = Astro.props;
         .map((parte, i) => (i > 0 ? [' ', <span>{parte}</span>] : <span>{parte}</span>))}
     </p>
   </blockquote>
-  <figcaption class="frase__autor">Hugo Martins</figcaption>
+  {depoimento ? (
+    <figcaption class="frase__assinatura">
+      <img
+        class="frase__foto"
+        src={url('/img/hugo-martins-avatar-96.webp')}
+        srcset={`${url('/img/hugo-martins-avatar-96.webp')} 1x, ${url('/img/hugo-martins-avatar-192.webp')} 2x`}
+        width="48"
+        height="48"
+        alt=""
+        loading="lazy"
+      />
+      <span class="frase__quem">
+        <span class="frase__nome">Hugo Martins</span>
+        <span class="frase__papel">{papel}</span>
+      </span>
+    </figcaption>
+  ) : (
+    <figcaption class="frase__autor">Hugo Martins</figcaption>
+  )}
   <slot />
 </figure>
 
@@ -90,23 +113,75 @@ const { frase, class: extra, centro = false } = Astro.props;
     background: currentColor;
   }
 
-  /* Centrada (D105): a aspa, a frase e o nome no meio, com o filete dos dois lados do nome. */
-  .frase--centro {
-    text-align: center;
+  /* Depoimento (D108): a aspa grande e apagada no canto, atrás da frase; a frase em texto
+     corrido, sem quebra nas vírgulas; foto, nome e papel embaixo. */
+  .frase--depoimento {
+    position: relative;
+    padding-top: var(--space-6);
   }
 
-  .frase--centro .frase__citacao p {
-    margin-inline: auto;
+  .frase--depoimento .frase__citacao::before {
+    position: absolute;
+    top: -0.32em;
+    left: -0.42em;
+    z-index: -1;
+    height: auto;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(6rem, 4rem + 6vw, 9rem);
+    font-style: italic;
+    line-height: 1;
+    color: color-mix(in srgb, var(--text-strong) 8%, transparent);
   }
 
-  .frase--centro .frase__autor {
-    justify-content: center;
+  .frase--depoimento .frase__citacao {
+    isolation: isolate;
   }
 
-  .frase--centro .frase__autor::after {
-    content: '';
-    width: 1.75rem;
-    height: 1px;
-    background: currentColor;
+  .frase--depoimento .frase__citacao p {
+    max-width: none;
+    font-family: var(--font-ui);
+    font-size: clamp(1.75rem, 1rem + 2.4vw, 3rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .frase--depoimento .frase__citacao span {
+    display: inline;
+  }
+
+  .frase__assinatura {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+  }
+
+  .frase__foto {
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .frase__quem {
+    display: grid;
+    gap: 2px;
+    text-align: left;
+  }
+
+  .frase__nome {
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    font-weight: 650;
+    color: var(--text-strong);
+  }
+
+  .frase__papel {
+    font-size: 0.875rem;
+    color: var(--text-muted);
   }
 </style>
