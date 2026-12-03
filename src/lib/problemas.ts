@@ -1,55 +1,38 @@
 /**
- * "Você se identifica com alguma dessas histórias?" (D69): o que a pessoa sente ou está passando
- * quando procura o Hugo, em primeira pessoa, para ela se reconhecer. Substitui a lista de temas
- * da D52, que o Jonathan achou vaga.
+ * "Você se identifica com alguma dessas histórias?" (D69, D70): as frases que a pessoa repete
+ * para si mesma quando procura o Hugo, para ela se reconhecer.
  *
- * As frases são rascunho do Claude, a pedido do Jonathan, apoiadas em: a descrição dos três
- * produtos (D61), o manual de conhecimento autoral (camaleões sociais, padrões que se repetem,
- * jogos de poder) e o perfil de quem procura o Hugo descrito pelo Jonathan em 01/12 (chega à beira
- * do colapso). Sem promessa de cura e sem sintoma médico. Revisão do Hugo: P39.
+ * Texto do Jonathan, 03/12/2026, palavra por palavra (D70). Não parafrasear. Substitui o rascunho
+ * do Claude em três grupos (D69).
  *
- * Os grupos seguem as três seções da frente pessoal (D66) e levam à seção de cada uma.
+ * Na Home, as frases correm em três faixas, em sentidos alternados. A ordem aqui é a de leitura;
+ * `faixas` só reparte a lista.
  */
 
-export type Grupo = {
-  /** Onde a dor aparece. */
-  onde: string;
-  /** Seção da frente pessoal que trata disso (D66). */
-  secao: string;
-  href: string;
-  dores: string[];
-};
-
-export const grupos: Grupo[] = [
-  {
-    onde: 'Dentro de você',
-    secao: 'Terapia intensiva',
-    href: '/para-voce/#programa-10s',
-    dores: [
-      'Cheguei ao meu limite.',
-      'Carrego um peso que não sei explicar de onde vem.',
-      'Reajo de um jeito que depois nem eu reconheço.',
-      'Os mesmos problemas se repetem. Só mudam as pessoas.',
-    ],
-  },
-  {
-    onde: 'Em casa e no convívio',
-    secao: 'Destravando seu potencial humano',
-    href: '/para-voce/#potencial-humano',
-    dores: [
-      'Em casa, a conversa virou briga ou silêncio.',
-      'Vivo me moldando para ser aceito e já não sei quem eu sou.',
-      'Tem gente à minha volta que me esgota.',
-    ],
-  },
-  {
-    onde: 'No trabalho',
-    secao: 'Transformando Potencial em Potência',
-    href: '/para-voce/#potencial-corporativo',
-    dores: [
-      'Estou perdendo para os jogos de poder da empresa.',
-      'Não sei se estou na área certa.',
-      'Tenho um time e não sei como conduzir.',
-    ],
-  },
+export const frasesDaPessoa: string[] = [
+  'Não sou bom o suficiente.',
+  'Eu não mereço.',
+  'Sou um fracasso.',
+  'Eu sempre erro.',
+  'Me sinto abandonado.',
+  'Não era para ser.',
+  'Tudo acontece no tempo certo.',
+  'A outra parte era a tóxica.',
+  'Se Deus quiser...',
+  'Se a vida me deu mais esse fardo, tenho que aguentar.',
+  'Primeiro os outros, depois eu.',
+  'Quem sou eu para opinar?',
+  'O que vão pensar de mim?',
+  'Dou tudo e ninguém reconhece.',
+  'Não me encaixo em lugar nenhum.',
+  'Ninguém me entende.',
+  'Não sirvo para nada.',
+  'Eu deveria ser diferente.',
+  'Está ruim, mas está bom.',
+  'Preciso provar que sou indispensável.',
 ];
+
+/** Reparte as frases em `n` faixas, alternando (1ª na faixa 1, 2ª na 2, ...). */
+export function faixas(lista: string[], n = 3): string[][] {
+  return Array.from({ length: n }, (_, i) => lista.filter((_, j) => j % n === i));
+}

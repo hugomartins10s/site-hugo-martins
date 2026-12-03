@@ -19,7 +19,7 @@ import CtaFinal from '../components/pagina/CtaFinal.astro';
 import FraseHugo from '../components/conteudo/FraseHugo.astro';
 import CadeiaDestino from '../components/conteudo/CadeiaDestino.astro';
 import { frases } from '../lib/frases';
-import { grupos } from '../lib/problemas';
+import { faixas, frasesDaPessoa } from '../lib/problemas';
 import { formacoes } from '../lib/formacoes';
 import { empresa } from '../lib/empresa';
 import { url } from '../lib/links';
@@ -71,27 +71,30 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     </div>
   </Topo>
 
-  {/* Identificação (D69): o que a pessoa sente quando procura o Hugo, em primeira pessoa. */}
-  <section class="container secao" aria-labelledby="resolve">
-    <div class="secao__cabeca">
+  {/* Identificação (D69, D70): as frases que a pessoa repete para si, correndo em faixas. */}
+  <section class="secao" aria-labelledby="resolve">
+    <div class="container secao__cabeca">
       <h2 id="resolve">Você se identifica com alguma dessas histórias?</h2>
     </div>
-    <div class="dores">
-      {grupos.map((g) => (
-        <div class="dores__grupo">
-          <h3 class="dores__onde">{g.onde}</h3>
-          <ul class="dores__lista">
-            {g.dores.map((d) => (
-              <li>{d}</li>
+    {/* Três faixas em sentidos alternados, só com CSS (funciona sem JS). Cada faixa repete a
+        lista três vezes para emendar sem buraco; as cópias ficam fora da leitura de tela. Com
+        movimento reduzido, as faixas param e as frases quebram em linhas. */}
+    <div class="frases">
+      {faixas(frasesDaPessoa).map((linha, i) => (
+        <div class="frases__faixa" style={`--duracao: ${[64, 76, 70][i]}s`}>
+          <div class:list={['frases__trilho', { 'frases__trilho--volta': i % 2 === 1 }]}>
+            {[0, 1, 2].map((copia) => (
+              <ul class="frases__lista" aria-hidden={copia > 0 ? 'true' : undefined}>
+                {linha.map((f) => (
+                  <li class="frases__capsula">{f}</li>
+                ))}
+              </ul>
             ))}
-          </ul>
-          <a class="link-seta dores__link" href={url(g.href)}>
-            {g.secao}
-          </a>
+          </div>
         </div>
       ))}
     </div>
-    <div class="dores__fim">
+    <div class="container dores__fim">
       <p>Se alguma dessas frases poderia ser sua, o primeiro passo é a Terapia intensiva.</p>
       <div class="acoes">
         <GlassButton href={url('/para-voce/#programa-10s')} tamanho="grande">
@@ -411,71 +414,126 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
     }
   }
 
-  /* Identificação (D69): frases em primeira pessoa, em três grupos lado a lado no desktop. */
-  .dores {
+  /* Identificação (D70): frases em cápsulas, correndo em faixas de sentidos alternados sobre um
+     fundo hachurado; as pontas somem num esmaecido. */
+  .frases {
+    position: relative;
     display: grid;
-    gap: var(--space-7);
+    gap: var(--space-5);
+    padding-block: var(--space-7);
+    overflow-x: clip;
+    border-block: 1px solid var(--line);
+    background-image: repeating-linear-gradient(
+      315deg,
+      var(--line) 0,
+      var(--line) 1px,
+      transparent 0,
+      transparent 50%
+    );
+    background-size: 10px 10px;
   }
 
-  @media (min-width: 60rem) {
-    .dores {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-7);
+  .frases__faixa {
+    overflow-x: clip;
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+
+  .frases__trilho {
+    display: flex;
+    width: max-content;
+    animation: frases-correm var(--duracao, 70s) linear infinite;
+  }
+
+  .frases__trilho--volta {
+    animation-direction: reverse;
+  }
+
+  /* Parar ao passar o mouse, para dar tempo de ler. */
+  .frases__faixa:hover .frases__trilho {
+    animation-play-state: paused;
+  }
+
+  @keyframes frases-correm {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(-100% / 3));
     }
   }
 
-  .dores__grupo {
+  .frases__lista {
     display: flex;
-    flex-direction: column;
-  }
-
-  .dores__onde {
-    margin: 0 0 var(--space-4);
-    padding-bottom: var(--space-3);
-    font-family: var(--font-ui);
-    font-size: 0.8125rem;
-    font-weight: 650;
-    letter-spacing: var(--tracking-rotulo);
-    text-transform: uppercase;
-    color: var(--eyebrow);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .dores__lista {
-    margin: 0 0 var(--space-4);
-    padding: 0;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0 var(--space-4) 0 0;
     list-style: none;
   }
 
-  .dores__lista li {
-    padding-block: var(--space-3);
+  .frases__capsula {
+    flex: none;
+    padding: 0.7em 1.4em;
     font-family: var(--font-display);
     font-size: var(--step-2);
     font-style: italic;
-    line-height: 1.35;
+    line-height: 1.3;
+    white-space: nowrap;
     color: var(--text-strong);
+    background: var(--surface-1);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    box-shadow: 0 1px 2px rgba(0, 5, 35, 0.06);
+    transition:
+      border-color var(--dur-1) ease,
+      box-shadow var(--dur-1) ease;
   }
 
-  .dores__lista li::before {
+  .frases__capsula:hover {
+    border-color: var(--filete);
+    box-shadow: 0 4px 14px rgba(0, 5, 35, 0.1);
+  }
+
+  .frases__capsula::before {
     content: '“';
     margin-right: 0.1em;
     color: var(--filete);
   }
 
-  .dores__lista li::after {
+  .frases__capsula::after {
     content: '”';
     color: var(--filete);
   }
 
-  .dores__link {
-    margin-top: auto;
-    font-size: var(--step--1);
+  /* Movimento reduzido: faixas paradas, só a primeira cópia, frases quebrando em linhas. */
+  @media (prefers-reduced-motion: reduce) {
+    .frases__faixa {
+      mask-image: none;
+    }
+
+    .frases__trilho {
+      width: auto;
+      animation: none;
+    }
+
+    .frases__lista {
+      flex-wrap: wrap;
+      justify-content: center;
+      width: min(100% - 2 * var(--gutter), var(--container));
+      margin-inline: auto;
+      padding: 0;
+    }
+
+    .frases__lista[aria-hidden] {
+      display: none;
+    }
+
+    .frases__capsula {
+      white-space: normal;
+    }
   }
 
   .dores__fim {
     margin-top: var(--space-8);
-    padding-top: var(--space-7);
-    border-top: 1px solid var(--line);
     text-align: center;
   }
 
