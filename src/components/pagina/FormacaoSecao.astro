@@ -8,13 +8,12 @@
  * - esteira: a regra da spec 3.1 (10S primeiro; depois Potencial Humano e Potencial Corporativo,
  *   em qualquer ordem);
  * - gráfico: 10S → as sessões (fato "Sessões"); os outros → os itens do fato "Foco";
- * - ficha: os fatos e os conceitos do Método ligados ao produto.
+ * - ficha: os fatos do produto; mapa: os temas e as ferramentas do acervo (D77).
  *
  * Cores: cada seção é escura (contexto .tema-navy) com fundo e acento próprios (`tom`).
  */
 import type { Formacao } from '../../lib/formacoes';
 import type { CollectionEntry } from 'astro:content';
-import type { Conceito } from '../../lib/conceitos';
 import { url } from '../../lib/links';
 import { ancoraDoProduto } from '../../lib/produtos';
 import { whatsappDoProduto } from '../../lib/mensagens';
@@ -25,11 +24,10 @@ import MapaMetodos from './MapaMetodos.astro';
 interface Props {
   formacao: Formacao;
   produto: CollectionEntry<'produtos'>;
-  conceitos: Conceito[];
   /** Índice na lista (alterna o lado da imagem). */
   indice: number;
 }
-const { formacao: f, produto, conceitos, indice } = Astro.props;
+const { formacao: f, produto, indice } = Astro.props;
 
 const fato = (rotulo: string) => produto.data.fatos.find((x) => x.rotulo === rotulo)?.valor;
 const etapa = fato('Etapa');
@@ -213,13 +211,11 @@ const lado = 2 * raio(aneis) + 8;
         </dl>
       </div>
 
-      {/* 4. Mapa mental dos métodos (D75): cada método abre a página dele. */}
-      {conceitos.length > 0 && (
-        <div class="bloco bloco--mapa">
-          <p class="bloco__rotulo">Métodos e ferramentas usados</p>
-          <MapaMetodos centro={f.nome} conceitos={conceitos} />
-        </div>
-      )}
+      {/* 4. Mapa mental das ferramentas (D77): todos os temas e ferramentas do acervo. */}
+      <div class="bloco bloco--mapa">
+        <p class="bloco__rotulo">Métodos e ferramentas usados</p>
+        <MapaMetodos centro={f.nome} produtoId={produto.id} />
+      </div>
     </div>
   </div>
 </section>

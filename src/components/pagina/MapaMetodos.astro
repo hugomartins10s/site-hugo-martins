@@ -1,359 +1,458 @@
 ---
 /**
- * Mapa mental dos métodos de um produto, no estilo do grafo do Obsidian (D75): o produto no
- * centro, os conceitos do Método que ele usa em volta e, mais para fora, o tema de cada conceito.
- * Cada conceito é um link para a página dele em /metodo/.
+ * Mapa mental das ferramentas de um produto (D77, refaz o D75). Segue a árvore do artefato
+ * "Mapa Hugo Martins": o produto na raiz, os temas do acervo em ramos e, dentro de cada tema,
+ * todas as ferramentas do Hugo, mesmo as que ainda não têm texto (P43).
  *
- * - SVG estático, gerado no build: funciona sem JS. Dois desenhos (largo e estreito), um por vez;
- *   o escondido sai da leitura de tela com display: none. No celular é uma árvore vertical.
- * - Os dados vêm da ligação conceito → produto (`produtosRelacionados`) e do tema do conceito.
- * - Herda as cores da seção (`--acento`, `--text`...).
+ * - HTML estático com <details>: funciona sem JS. Temas centrais abrem; os de apoio vêm fechados.
+ * - Ferramenta com página no Método é link para /metodo/<id>/; as outras são só o nome.
+ * - Dados: src/data/ferramentas.ts. Herda as cores da seção (`--acento`, `--text`...).
  */
-import temas from '../../data/temas.json';
-import type { Conceito } from '../../lib/conceitos';
+import { getCollection } from 'astro:content';
+import { temasDoProduto } from '../../data/ferramentas';
 import { caminhoDoConceito } from '../../lib/conceitos';
 import { url } from '../../lib/links';
 
 interface Props {
   centro: string;
-  conceitos: Conceito[];
+  produtoId: string;
 }
-const { centro, conceitos } = Astro.props;
+const { centro, produtoId } = Astro.props;
 
-type No = {
-  x: number;
-  y: number;
-  ancora: 'start' | 'middle' | 'end';
-  lado: 'cima' | 'baixo' | 'lado';
-};
-
-/** Quebra o rótulo em linhas de até `max` caracteres. */
-function linhas(texto: string, max: number): string[] {
-  const out: string[] = [];
-  for (const p of texto.split(' ')) {
-    const ult = out.at(-1);
-    if (ult !== undefined && (ult + ' ' + p).length <= max) out[out.length - 1] = `${ult} ${p}`;
-    else out.push(p);
-  }
-  return out;
-}
-
-function desenho(
-  l: number,
-  a: number,
-  fx: number,
-  r1: number,
-  r2: number,
-  max: number,
-  inicio2: number,
-) {
-  const cx = l / 2;
-  const cy = a / 2;
-  const n = conceitos.length;
-  const inicio = n === 2 ? inicio2 : -90;
-  const angulos = conceitos.map((_, i) => ((inicio + (i * 360) / n) * Math.PI) / 180);
-  const no = (ang: number, r: number): No => {
-    const x = cx + Math.cos(ang) * r * fx;
-    const y = cy + Math.sin(ang) * r;
-    // Rótulos sempre centrados: em cima do nó se ele está acima do centro, embaixo se não.
-    const ancora = 'middle' as const;
-    const lado = y < cy - 1 ? ('cima' as const) : ('baixo' as const);
-    return { x, y, ancora, lado };
-  };
-
-  // Temas: um nó por tema, no ângulo médio dos conceitos dele.
-  const porTema = new Map<string, number[]>();
-  conceitos.forEach((c, i) => {
-    const id = c.data.tema.id;
-    porTema.set(id, [...(porTema.get(id) ?? []), angulos[i]!]);
-  });
-  const temasNos = [...porTema.entries()].map(([id, angs]) => {
-    const ang = Math.atan2(
-      angs.reduce((s, x) => s + Math.sin(x), 0),
-      angs.reduce((s, x) => s + Math.cos(x), 0),
-    );
-    return { id, nome: temas.find((t) => t.id === id)?.nome ?? id, ...no(ang, r2) };
-  });
-
-  return {
-    l,
-    a,
-    max,
-    cx,
-    cy,
-    conceitos: conceitos.map((c, i) => ({
-      c,
-      href: url(caminhoDoConceito(c)),
-      tema: temasNos.find((t) => t.id === c.data.tema.id)!,
-      ...no(angulos[i]!, r1),
-    })),
-    temas: temasNos,
-  };
-}
-
-const desenhos = [{ classe: 'mapa__svg--largo', ...desenho(760, 450, 1.75, 105, 172, 24, -150) }];
-
-// Celular: árvore vertical (o radial fica apertado). Produto no alto, um ramo por método, com o
-// tema embaixo do nome.
-const PASSO = 104;
-const arvore = {
-  a: 70 + conceitos.length * PASSO,
-  ramos: conceitos.map((c, i) => {
-    const titulo = linhas(c.data.titulo, 26);
-    return {
-      c,
-      href: url(caminhoDoConceito(c)),
-      y: 100 + i * PASSO,
-      titulo,
-      tema: temas.find((t) => t.id === c.data.tema.id)?.nome ?? c.data.tema.id,
-    };
-  }),
-};
-
-/** Posição do rótulo em relação ao nó. */
-const rotulo = (n: No, raio: number) =>
-  n.lado === 'lado'
-    ? { x: n.x + (n.ancora === 'end' ? -(raio + 8) : raio + 8), y: n.y + 5 }
-    : n.lado === 'cima'
-      ? { x: n.x, y: n.y - raio - 10 }
-      : { x: n.x, y: n.y + raio + 20 };
+const existentes = new Set((await getCollection('conceitos')).map((c) => c.id));
+const temas = temasDoProduto(produtoId).map((t) => ({
+  ...t,
+  ferramentas: t.ferramentas.map((f) => ({
+    ...f,
+    href: f.conceito && existentes.has(f.conceito) ? url(caminhoDoConceito(f.conceito)) : null,
+  })),
+}));
+const total = temas.reduce((s, t) => s + t.ferramentas.length, 0);
 ---
 
-<figure class="mapa">
-  {desenhos.map((d) => (
-    <svg
-      class:list={['mapa__svg', d.classe]}
-      viewBox={`0 0 ${d.l} ${d.a}`}
-      role="group"
-      aria-label={`Mapa dos métodos usados em ${centro}`}
-    >
-      {/* Arestas tema ← conceito (atrás de tudo) */}
-      {d.conceitos.map((n) => (
-        <line
-          class="mapa__aresta mapa__aresta--tema"
-          x1={n.x}
-          y1={n.y}
-          x2={n.tema.x}
-          y2={n.tema.y}
-        />
-      ))}
-
-      {/* Temas: nós pequenos, sem link */}
-      {d.temas.map((t) => {
-        const r = rotulo(t, 5);
-        const ls = linhas(t.nome, d.max);
-        const sobe = t.lado === 'cima' ? -(ls.length - 1) * 15 : 0;
-        return (
-          <g class="mapa__tema" aria-hidden="true">
-            <circle cx={t.x} cy={t.y} r="5" />
-            <text x={r.x} y={r.y + sobe} text-anchor={t.ancora}>
-              {ls.map((linha, i) => (
-                <tspan x={r.x} dy={i === 0 ? 0 : 15}>
-                  {linha}
-                </tspan>
-              ))}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Conceitos: link para a página do método; a aresta até o centro acende junto. */}
-      {d.conceitos.map((n) => {
-        const r = rotulo(n, 10);
-        const ls = linhas(n.c.data.titulo, d.max);
-        const sobe = n.lado === 'cima' ? -(ls.length - 1) * 16 : 0;
-        return (
-          <a class="mapa__conceito" href={n.href} aria-label={`Método: ${n.c.data.titulo}`}>
-            <line class="mapa__aresta" x1={d.cx} y1={d.cy} x2={n.x} y2={n.y} />
-            <circle class="mapa__halo" cx={n.x} cy={n.y} r="20" />
-            <circle class="mapa__no" cx={n.x} cy={n.y} r="10" />
-            <text x={r.x} y={r.y + sobe} text-anchor={n.ancora}>
-              {ls.map((linha, i) => (
-                <tspan x={r.x} dy={i === 0 ? 0 : 16}>
-                  {linha}
-                </tspan>
-              ))}
-            </text>
-          </a>
-        );
-      })}
-
-      {/* Centro: o produto */}
-      <g class="mapa__centro" aria-hidden="true">
-        <circle class="mapa__centro-halo" cx={d.cx} cy={d.cy} r="34" />
-        <circle cx={d.cx} cy={d.cy} r="17" />
-        <text x={d.cx} y={d.cy + 44} text-anchor="middle">
-          {centro}
-        </text>
-      </g>
-    </svg>
-  ))}
-  <svg
-    class="mapa__svg mapa__svg--estreito"
-    viewBox={`0 0 360 ${arvore.a}`}
-    role="group"
-    aria-label={`Mapa dos métodos usados em ${centro}`}
-  >
-    <line class="mapa__aresta" x1="28" y1="30" x2="28" y2={arvore.ramos.at(-1)!.y - 30} />
-    {arvore.ramos.map((r) => (
-      <a class="mapa__conceito" href={r.href} aria-label={`Método: ${r.c.data.titulo}`}>
-        <path class="mapa__aresta" d={`M28 ${r.y - 30} Q28 ${r.y} 62 ${r.y}`} fill="none" />
-        <circle class="mapa__halo" cx="70" cy={r.y} r="17" />
-        <circle class="mapa__no" cx="70" cy={r.y} r="9" />
-        <text x="96" y={r.y + 5 - (r.titulo.length - 1) * 9}>
-          {r.titulo.map((linha, i) => (
-            <tspan x="96" dy={i === 0 ? 0 : 18}>
-              {linha}
-            </tspan>
-          ))}
-        </text>
-        <g class="mapa__tema" aria-hidden="true">
-          <circle cx="101" cy={r.y + 5 + (r.titulo.length - 1) * 9 + 19} r="4" />
-          <text x="111" y={r.y + 5 + (r.titulo.length - 1) * 9 + 24}>
-            {r.tema}
-          </text>
-        </g>
-      </a>
-    ))}
-    <g class="mapa__centro" aria-hidden="true">
-      <circle class="mapa__centro-halo" cx="28" cy="30" r="26" />
-      <circle cx="28" cy="30" r="13" />
-      <text x="62" y="37">
-        {centro}
-      </text>
-    </g>
-  </svg>
-  <figcaption class="mapa__legenda">Toque num método para abrir a página dele.</figcaption>
-</figure>
+{temas.length > 0 && (
+  <div class="mapa">
+    <div class="mapa__arvore">
+      <p class="mapa__raiz">
+        <span class="mapa__raiz-nome">{centro}</span>
+        <span class="mapa__raiz-conta">
+          {temas.length} temas · {total} ferramentas
+        </span>
+      </p>
+      <ul class="mapa__temas">
+        {temas.map((t) => (
+          <li class:list={['mapa__ramo', { 'mapa__ramo--apoio': !t.central }]}>
+            <details class="mapa__tema" open={t.central}>
+              <summary class="mapa__no">
+                <span class="mapa__no-texto">
+                  <span class="mapa__peso">{t.central ? 'Central' : 'Apoio'}</span>
+                  <span class="mapa__no-nome">{t.nome}</span>
+                </span>
+                <span class="mapa__conta">
+                  {t.ferramentas.length}
+                  <span class="sr-only"> ferramentas</span>
+                </span>
+                <span class="mapa__seta" aria-hidden="true" />
+              </summary>
+              <ul class="mapa__ferramentas">
+                {t.ferramentas.map((f) => {
+                  const corpo = (
+                    <Fragment>
+                      <span class="mapa__f-topo">
+                        <span class="mapa__f-nome">{f.nome}</span>
+                        <span class="mapa__f-tipo">{f.tipo}</span>
+                      </span>
+                      {f.descricao && <span class="mapa__f-desc">{f.descricao}</span>}
+                      {f.href && <span class="mapa__f-link">Ver no Método →</span>}
+                    </Fragment>
+                  );
+                  return (
+                    <li>
+                      {f.href ? (
+                        <a class="mapa__f mapa__f--link" href={f.href}>
+                          {corpo}
+                        </a>
+                      ) : (
+                        <div class="mapa__f">{corpo}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <p class="mapa__legenda">
+      <span>
+        <i class="mapa__marca" /> Central: o foco do trabalho
+      </span>
+      <span>
+        <i class="mapa__marca mapa__marca--apoio" /> Apoio: entra quando faz sentido
+      </span>
+      <span>Toque num tema para abrir ou fechar.</span>
+    </p>
+  </div>
+)}
 
 <style>
   .mapa {
+    --ramo: 1.75rem; /* recuo dos ramos */
+    --meio: 1.85rem; /* altura do centro do nó do tema, onde a linha chega */
+    --linha: color-mix(in srgb, var(--acento) 40%, transparent);
+  }
+
+  /* ---------- Árvore: raiz à esquerda, ramos à direita (no celular, raiz em cima) ---------- */
+
+  .mapa__arvore {
+    display: grid;
+    grid-template-columns: minmax(9rem, 12rem) 1fr;
+    align-items: start;
+  }
+
+  .mapa__raiz {
+    position: relative;
+    display: grid;
+    gap: var(--space-1);
     margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: 0.75rem;
+    background: var(--acento);
+    color: var(--bg, #000523);
   }
 
-  .mapa__svg {
-    display: block;
-    width: 100%;
-    height: auto;
-    overflow: visible;
-    font-family: var(--font-body);
+  /* Linha da raiz até o trilho dos temas, na altura do primeiro tema. */
+  .mapa__raiz::after {
+    content: '';
+    position: absolute;
+    top: var(--meio);
+    left: 100%;
+    width: var(--ramo);
+    border-top: 1.5px solid var(--linha);
   }
 
-  .mapa__svg--estreito {
+  .mapa__raiz-nome {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    line-height: 1.15;
+    color: inherit;
+  }
+
+  .mapa__raiz-conta {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    opacity: 0.8;
+  }
+
+  .mapa__temas {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0 0 0 calc(var(--ramo) * 2);
+    list-style: none;
+  }
+
+  /* Cada ramo desenha o seu pedaço do trilho e o traço até o nó. */
+  .mapa__ramo {
+    position: relative;
+  }
+
+  .mapa__ramo::before {
+    content: '';
+    position: absolute;
+    top: var(--meio);
+    left: calc(var(--ramo) * -1);
+    width: var(--ramo);
+    border-top: 1.5px solid var(--linha);
+  }
+
+  .mapa__ramo::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--space-2) * -1);
+    bottom: 0;
+    left: calc(var(--ramo) * -1);
+    border-left: 1.5px solid var(--linha);
+  }
+
+  .mapa__ramo:first-child::after {
+    top: var(--meio);
+  }
+
+  .mapa__ramo:last-child::after {
+    bottom: auto;
+    height: calc(var(--meio) + var(--space-2));
+  }
+
+  .mapa__ramo:only-child::after {
     display: none;
   }
 
-  @media (max-width: 40rem) {
-    .mapa__svg--largo {
-      display: none;
-    }
+  /* ---------- Nó do tema ---------- */
 
-    .mapa__svg--estreito {
-      display: block;
-    }
-  }
-
-  .mapa__aresta {
-    stroke: color-mix(in srgb, var(--acento) 45%, transparent);
-    stroke-width: 1.2;
-    transition:
-      stroke var(--dur-2) var(--ease),
-      stroke-width var(--dur-2) var(--ease);
-  }
-
-  .mapa__aresta--tema {
-    stroke: var(--line-strong);
-    stroke-width: 1;
-    stroke-dasharray: 3 4;
-  }
-
-  .mapa__tema circle {
-    fill: var(--text-muted);
-  }
-
-  .mapa__tema text {
-    fill: var(--text-muted);
-    font-size: 13px;
-  }
-
-  .mapa__conceito {
+  .mapa__no {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: calc(var(--meio) * 2);
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+    border: 1.5px solid var(--acento);
+    border-radius: 0.6rem;
+    background: color-mix(in srgb, var(--acento) 14%, transparent);
+    color: var(--text-strong);
     cursor: pointer;
+    list-style: none;
+    transition:
+      background var(--dur-2) var(--ease),
+      border-color var(--dur-2) var(--ease);
+  }
+
+  .mapa__no::-webkit-details-marker {
+    display: none;
+  }
+
+  .mapa__no:hover {
+    background: color-mix(in srgb, var(--acento) 24%, transparent);
+  }
+
+  .mapa__no:focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 3px;
+  }
+
+  .mapa__ramo--apoio .mapa__no {
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--acento) 55%, transparent);
+    background: transparent;
+  }
+
+  .mapa__ramo--apoio .mapa__no:hover {
+    background: color-mix(in srgb, var(--acento) 10%, transparent);
+  }
+
+  .mapa__no-texto {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .mapa__no-nome {
+    line-height: 1.25;
+    font-family: var(--font-ui);
+    font-size: var(--step-0);
+    font-weight: 650;
+  }
+
+  .mapa__peso {
+    font-family: var(--font-ui);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: var(--tracking-rotulo);
+    text-transform: uppercase;
+    color: var(--acento);
+  }
+
+  .mapa__ramo--apoio .mapa__peso {
+    color: var(--text-muted);
+  }
+
+  .mapa__conta {
+    margin-left: auto;
+    min-width: 1.75rem;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 650;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+
+  .mapa__seta {
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-inline: 0.25rem 0.125rem;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform var(--dur-2) var(--ease);
+  }
+
+  .mapa__tema[open] .mapa__seta {
+    transform: rotate(-135deg) translateY(-2px);
+  }
+
+  /* ---------- Ferramentas: folhas do ramo ---------- */
+
+  .mapa__ferramentas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--space-2);
+    margin: var(--space-3) 0 var(--space-4) var(--space-4);
+    padding: 0 0 0 var(--space-4);
+    border-left: 1.5px solid var(--linha);
+    list-style: none;
+  }
+
+  .mapa__ferramentas > li {
+    display: grid;
+  }
+
+  .mapa__f {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--text-strong) 4%, transparent);
+    color: var(--text);
     text-decoration: none;
   }
 
-  .mapa__no {
-    fill: var(--acento);
-    transition: r var(--dur-2) var(--ease);
+  .mapa__f-topo {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
   }
 
-  .mapa__halo {
-    fill: color-mix(in srgb, var(--acento) 16%, transparent);
-    transition: r var(--dur-2) var(--ease);
-  }
-
-  .mapa__conceito text {
-    fill: var(--text-strong);
-    font-size: 15px;
+  .mapa__f-nome {
+    font-size: 0.9375rem;
     font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-strong);
   }
 
-  .mapa__conceito:hover .mapa__aresta,
-  .mapa__conceito:focus-visible .mapa__aresta {
-    stroke: var(--acento);
-    stroke-width: 2;
+  .mapa__f-tipo {
+    flex: none;
+    font-family: var(--font-ui);
+    font-size: 0.625rem;
+    font-weight: 650;
+    letter-spacing: var(--tracking-rotulo);
+    text-transform: uppercase;
+    color: var(--text-muted);
   }
 
-  .mapa__conceito:hover .mapa__no,
-  .mapa__conceito:focus-visible .mapa__no {
-    r: 13;
+  .mapa__f-desc {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--text-muted);
   }
 
-  .mapa__conceito:hover .mapa__halo,
-  .mapa__conceito:focus-visible .mapa__halo {
-    r: 26;
+  .mapa__f--link {
+    border-color: color-mix(in srgb, var(--acento) 60%, transparent);
+    transition:
+      background var(--dur-2) var(--ease),
+      border-color var(--dur-2) var(--ease);
   }
 
-  .mapa__conceito:hover text,
-  .mapa__conceito:focus-visible text {
-    fill: var(--acento);
-    text-decoration: underline;
+  .mapa__f--link:hover,
+  .mapa__f--link:focus-visible {
+    border-color: var(--acento);
+    background: color-mix(in srgb, var(--acento) 14%, transparent);
   }
 
-  .mapa__conceito:focus-visible {
-    outline: none;
+  .mapa__f--link:focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
   }
 
-  .mapa__centro circle {
-    fill: var(--text-strong);
+  .mapa__f-link {
+    margin-top: 0.15rem;
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 650;
+    color: var(--acento);
   }
 
-  .mapa__centro .mapa__centro-halo {
-    fill: color-mix(in srgb, var(--text-strong) 10%, transparent);
-  }
-
-  .mapa__centro text {
-    fill: var(--text-strong);
-    font-family: var(--font-display);
-    font-size: 18px;
-  }
-
-  .mapa__svg--estreito .mapa__conceito text {
-    font-size: 17px;
-  }
-
-  .mapa__svg--estreito .mapa__tema text {
-    font-size: 14px;
-    font-weight: 400;
-  }
-
-  .mapa__svg--estreito .mapa__centro text {
-    font-size: 21px;
-  }
+  /* ---------- Legenda ---------- */
 
   .mapa__legenda {
-    margin-top: var(--space-3);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    margin: var(--space-5) 0 0;
     font-size: var(--step--1);
-    text-align: center;
     color: var(--text-muted);
+  }
+
+  .mapa__legenda span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .mapa__marca {
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.6rem;
+    border: 1.5px solid var(--acento);
+    border-radius: 0.2rem;
+    background: color-mix(in srgb, var(--acento) 14%, transparent);
+  }
+
+  .mapa__marca--apoio {
+    border-style: dashed;
+    background: transparent;
+  }
+
+  /* ---------- Celular: raiz em cima, ramos descendo pela esquerda ---------- */
+
+  @media (max-width: 40rem) {
+    .mapa {
+      --ramo: 1rem;
+    }
+
+    .mapa__arvore {
+      grid-template-columns: 1fr;
+    }
+
+    .mapa__raiz {
+      justify-self: start;
+      margin-bottom: var(--space-2);
+    }
+
+    .mapa__raiz::after {
+      top: 100%;
+      left: var(--ramo);
+      width: 0;
+      height: var(--space-2);
+      border-top: 0;
+      border-left: 1.5px solid var(--linha);
+    }
+
+    .mapa__temas {
+      padding-left: calc(var(--ramo) * 2);
+    }
+
+    .mapa__ramo:first-child::after {
+      top: calc(var(--space-2) * -1);
+    }
+
+    .mapa__ramo:last-child::after {
+      height: calc(var(--meio) + var(--space-2));
+    }
+
+    .mapa__ramo:only-child::after {
+      display: block;
+    }
+
+    .mapa__ferramentas {
+      grid-template-columns: 1fr;
+      margin-left: var(--space-2);
+      padding-left: var(--space-3);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mapa__seta {
+      transition: none;
+    }
   }
 </style>

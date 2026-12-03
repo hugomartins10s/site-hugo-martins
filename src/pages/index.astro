@@ -39,6 +39,7 @@ import { dataCurta } from '../lib/datas';
 import { caminhoDoPost, postsOrdenados } from '../lib/posts';
 
 const p = await pagina('inicio');
+const [nomeTitulo, complementoTitulo] = p.data.titulo.split(' – ');
 const { pessoa } = empresa;
 const posts = (await postsOrdenados()).slice(0, 3);
 const produtosPessoais = await produtosDaFrente('pessoal');
@@ -74,7 +75,7 @@ const formacoesComProduto = (
       const produto = produtosPessoais.find((x) =>
         formacao.href.endsWith(`#${ancoraDoProduto(x)}`),
       );
-      return produto && { formacao, produto, conceitos: await conceitosDoProduto(produto.id) };
+      return produto && { formacao, produto };
     }),
   )
 ).filter((x) => x !== undefined);
@@ -85,8 +86,12 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
   <Topo class="inicio__topo" alinhamento="esquerda">
     <div class="inicio__hero">
       <div class="inicio__texto">
-        <h1 class="inicio__h1">{p.data.titulo}</h1>
-        <p class="display inicio__frase">
+        {/* O nome do Hugo é o destaque; a frase de efeito vem abaixo, menor (pedido do Jonathan). */}
+        <h1 class="inicio__h1">
+          <span class="inicio__nome">{nomeTitulo}</span>
+          {complementoTitulo && <span class="inicio__marca">{complementoTitulo}</span>}
+        </h1>
+        <p class="inicio__frase">
           {frases.almaCorpo.texto
             .split(/(?<=,) /)
             .map((parte, i) => (i > 0 ? [' ', <span>{parte}</span>] : <span>{parte}</span>))}
@@ -176,8 +181,8 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
       <h2 id="formacoes">As formações</h2>
       <p class="formacoes__intro">{paraVoce.data.resumo}</p>
     </div>
-    {formacoesComProduto.map(({ formacao, produto, conceitos }, i) => (
-      <FormacaoSecao formacao={formacao} produto={produto} conceitos={conceitos} indice={i} />
+    {formacoesComProduto.map(({ formacao, produto }, i) => (
+      <FormacaoSecao formacao={formacao} produto={produto} indice={i} />
     ))}
     <div class="container formacoes__aviso">
       <Disclaimer />
@@ -398,11 +403,27 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
   }
 
   .inicio__h1 {
+    display: grid;
+    gap: var(--space-2);
     margin-bottom: var(--space-5);
-    font-size: var(--step-1);
-    line-height: 1.3;
-    letter-spacing: 0;
-    color: var(--text);
+  }
+
+  .inicio__nome {
+    font-family: var(--font-h1);
+    font-size: var(--step-5);
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: var(--tracking-display);
+    color: var(--text-strong);
+  }
+
+  .inicio__marca {
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    letter-spacing: var(--tracking-rotulo);
+    text-transform: uppercase;
+    color: var(--eyebrow);
   }
 
   /* Cada metade da frase numa linha ("A Alma fala, / o Corpo traduz!"), quando couber. */
@@ -411,15 +432,15 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
   }
 
   .inicio__frase {
-    font-size: var(--step-5);
+    font-size: var(--step-3);
     margin-top: 0;
-    line-height: 1.05;
-    font-family: var(--font-h1);
+    line-height: 1.25;
+    font-family: var(--font-display);
+    font-style: italic;
     font-weight: 400;
-    letter-spacing: var(--tracking-display);
     max-width: none;
     margin-bottom: var(--space-6);
-    color: var(--text-strong);
+    color: var(--text);
     text-wrap: balance;
   }
 
