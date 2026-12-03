@@ -274,6 +274,32 @@ export const temasDeFerramentas: TemaFerramentas[] = [
 ];
 
 /**
+ * Explicação curta de cada tema, que abre ao tocar no tema no cérebro (D81). RASCUNHO DO CLAUDE,
+ * a pedido do Jonathan, montado só com o que o artefato diz das ferramentas de cada tema, sem
+ * promessa de resultado. O Hugo revisa (P44).
+ */
+export const explicacaoDoTema: Record<string, string> = {
+  metacognicao:
+    'Pensar sobre o próprio pensar: observar de onde vem cada reação (do corpo, da cultura, da história pessoal, das crenças, dos álibis, da intuição) antes de agir por ela.',
+  transpessoal:
+    'O trabalho com a energia e com o que vai além do eu do dia a dia: o Reiki da Alma, a leitura dos chacras, a respiração e a meditação da criança interior.',
+  'inteligencia-emocional':
+    'Reconhecer as próprias emoções e o que as dispara, entender as três necessidades emocionais (pertencer, compreender, ser útil) e os traços de personalidade e temperamento.',
+  'sombra-e-ego':
+    'Olhar para o lado que a gente prefere não ver: as armadilhas do ego, os arquétipos obscuros e a tríade sombria, com um guia para a autoanálise da sombra.',
+  'inteligencia-social':
+    'Como as pessoas se relacionam: os 21 arquétipos, os jogos de poder, o equilíbrio emocional e os tipos de stress que atravessam a convivência.',
+  'leitura-do-outro':
+    'Ler o outro pelo corpo, pelo rosto e pela fala, e escolher as palavras para criar rapport.',
+  'direcao-de-vida':
+    'Saber quem você é, onde quer chegar e o que fazer para isso: o Método GPS e as matrizes, formulários e planilhas que transformam decisões em metas com prazo.',
+  lideranca:
+    'Liderar e ser liderado na mudança: os papéis de liderança, missão, visão e valores, melhoria contínua e o rapport de equipe.',
+  'corpo-e-respiracao':
+    'A respiração como ferramenta de trabalho: as técnicas diafragmática, igual, alternada e taoísta.',
+};
+
+/**
  * Peso de cada tema em cada produto da frente pessoal, da matriz do artefato: 2 = central,
  * 1 = de apoio; tema ausente não entra. É proposta do artefato, para o Hugo confirmar (P43).
  */

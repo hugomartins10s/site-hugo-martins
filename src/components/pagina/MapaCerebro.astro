@@ -1,0 +1,920 @@
+---
+/**
+ * Rede neural em forma de cérebro (D79): as ferramentas de um produto como neurônios, cada tema
+ * como um núcleo. Visto de cima, em duas metades, como o símbolo da marca: à esquerda os temas
+ * centrais, com ligações retas de circuito; à direita os de apoio, com ligações curvas.
+ *
+ * - SVG estático gerado no build (src/lib/cerebro.ts): o desenho aparece sem JS. O JS acende o
+ *   tema sob o mouse e abre o card flutuante de vidro ao lado do ponteiro (D82): na ferramenta,
+ *   tema, tipo e descrição curta; no núcleo, a explicação do tema (D81).
+ * - Ferramenta com página no Método é link. Tocar num tema (rótulo, núcleo ou legenda) deixa
+ *   só as ligações dele acesas e o card dele aberto, até o próximo toque.
+ * - Sem JS, cada ponto tem um <title> (dica nativa do navegador). Para leitor de tela, a lista
+ *   completa de temas e ferramentas vai em texto oculto (D80: no 10S a rede substitui a lista).
+ * - Passeio pela rolagem (D83): com JS, o cérebro fica preso na tela enquanto a página rola, e
+ *   cada trecho de rolagem acende um tema (núcleo; centrais primeiro, depois os de apoio), com o
+ *   card aberto. Depois do último a página segue; as ferramentas abrem o card ao clicar ou passar
+ *   o mouse. "Pular" leva direto ao fim.
+ * - No celular o SVG corta as margens dos rótulos e eles viram uma legenda em HTML.
+ */
+import { getCollection } from 'astro:content';
+import { explicacaoDoTema, temasDoProduto } from '../../data/ferramentas';
+import { desenhaCerebro, H, W } from '../../lib/cerebro';
+import { caminhoDoConceito } from '../../lib/conceitos';
+import { url } from '../../lib/links';
+
+interface Props {
+  centro: string;
+  produtoId: string;
+}
+const { centro, produtoId } = Astro.props;
+
+const existentes = new Set((await getCollection('conceitos')).map((c) => c.id));
+const c = desenhaCerebro(produtoId);
+const href = (conceito?: string) =>
+  conceito && existentes.has(conceito) ? url(caminhoDoConceito(conceito)) : null;
+
+/** Quebra o rótulo em linhas de até `max` caracteres. */
+function linhas(texto: string, max = 15): string[] {
+  const out: string[] = [];
+  for (const p of texto.split(' ')) {
+    const ult = out.at(-1);
+    if (ult !== undefined && (ult + ' ' + p).length <= max) out[out.length - 1] = `${ult} ${p}`;
+    else out.push(p);
+  }
+  return out;
+}
+
+const ferramentas = c.nos.filter((n) => !n.hub).map((n) => ({ ...n, href: href(n.conceito) }));
+const hubs = c.nos.filter((n) => n.hub);
+const f = (n: number) => n.toFixed(1);
+const temas = temasDoProduto(produtoId);
+const rotuloDe = (n: { nome: string; tipo?: string }) =>
+  n.tipo ? `${n.nome} · ${n.tipo}` : n.nome;
+const temaPorId = new Map(temas.map((t) => [t.id, t]));
+const conta = (n: number) => `${n} ${n === 1 ? 'ferramenta' : 'ferramentas'}`;
+/** O que o card flutuante mostra de cada ponto (lido pelo JS). */
+const cardDoNo = (n: (typeof ferramentas)[number]) => ({
+  'data-topo': [temaPorId.get(n.tema)?.nome, n.tipo].filter(Boolean).join(' · '),
+  'data-texto': n.descricao,
+  'data-acao': n.href ? 'Ver no Método →' : undefined,
+  'data-lado': n.lado,
+});
+const cardDoHub = (n: (typeof hubs)[number]) => {
+  const t = temaPorId.get(n.tema);
+  return {
+    'data-topo': t ? `${t.central ? 'Central' : 'Apoio'} · ${conta(t.ferramentas.length)}` : '',
+    'data-texto': explicacaoDoTema[n.tema],
+    'data-lado': n.lado,
+  };
+};
+---
+
+<div class="cerebro" data-cerebro>
+  <div class="cerebro__trilho">
+    <div class="cerebro__palco">
+      <svg
+        class="cerebro__svg"
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="xMidYMid slice"
+        role="group"
+        aria-label={`Rede das ferramentas usadas em ${centro}`}
+      >
+        <g aria-hidden="true">
+          <path class="cerebro__metade cerebro__metade--esq" d={c.contornos.esq} />
+          <path class="cerebro__metade cerebro__metade--dir" d={c.contornos.dir} />
+
+          {c.arestas.map((a) => (
+            <path
+              class:list={['cerebro__aresta', { 'cerebro__aresta--ponte': a.ponte }]}
+              d={a.d}
+              data-tema={a.tema ?? undefined}
+            />
+          ))}
+          {c.arestas
+            .filter((a) => a.pulso !== null)
+            .map((a, k) => (
+              <path
+                class={`cerebro__pulso cerebro__pulso--${k % 8}`}
+                d={a.d}
+                pathLength="100"
+                data-tema={a.tema ?? undefined}
+              />
+            ))}
+
+          {c.rotulos.map((r) => (
+            <path class="cerebro__guia" d={r.guia} data-tema={r.tema} />
+          ))}
+
+          {ferramentas
+            .filter((n) => !n.href)
+            .map((n) => (
+              <g class="cerebro__no" data-tema={n.tema} data-nome={n.nome} {...cardDoNo(n)}>
+                <title>{rotuloDe(n)}</title>
+                <circle class="cerebro__alvo" cx={f(n.x)} cy={f(n.y)} r="14" />
+                <circle
+                  class:list={['cerebro__ponto', `cerebro__ponto--${n.lado}`]}
+                  cx={f(n.x)}
+                  cy={f(n.y)}
+                  r="5"
+                />
+              </g>
+            ))}
+
+          {hubs.map((n) => (
+            <g class="cerebro__hub" data-tema={n.tema} data-nome={n.nome} {...cardDoHub(n)}>
+              <title>{n.nome}</title>
+              <circle class="cerebro__hub-anel" cx={f(n.x)} cy={f(n.y)} r="17" />
+              <circle
+                class:list={['cerebro__hub-nucleo', `cerebro__hub-nucleo--${n.lado}`]}
+                cx={f(n.x)}
+                cy={f(n.y)}
+                r="10"
+              />
+            </g>
+          ))}
+
+          <text class="cerebro__lado" x="340" y="608" text-anchor="middle">
+            Central
+          </text>
+          <text class="cerebro__lado" x="660" y="608" text-anchor="middle">
+            Apoio
+          </text>
+        </g>
+
+        {ferramentas
+          .filter((n) => n.href)
+          .map((n) => (
+            <a
+              class="cerebro__no cerebro__no--link"
+              href={n.href}
+              aria-label={`${n.nome}: ver no Método`}
+              data-tema={n.tema}
+              data-nome={n.nome}
+              {...cardDoNo(n)}
+            >
+              <circle class="cerebro__alvo" cx={f(n.x)} cy={f(n.y)} r="16" />
+              <circle class="cerebro__link-anel" cx={f(n.x)} cy={f(n.y)} r="11" />
+              <circle
+                class:list={['cerebro__ponto', `cerebro__ponto--${n.lado}`]}
+                cx={f(n.x)}
+                cy={f(n.y)}
+                r="6"
+              />
+            </a>
+          ))}
+
+        {c.rotulos.map((r) => {
+          const ls = linhas(r.nome);
+          const ancoraTexto = r.lado === 'esq' ? 'end' : 'start';
+          const y0 = r.y - ((ls.length - 1) * 19) / 2 - 6;
+          return (
+            <g class="cerebro__rotulo" data-tema={r.tema} aria-hidden="true">
+              <text x={f(r.x)} y={f(y0)} text-anchor={ancoraTexto}>
+                {ls.map((l, i) => (
+                  <tspan class="cerebro__rotulo-nome" x={f(r.x)} dy={i === 0 ? 0 : 19}>
+                    {l}
+                  </tspan>
+                ))}
+                <tspan class="cerebro__rotulo-conta" x={f(r.x)} dy="19">
+                  {r.total} {r.total === 1 ? 'ferramenta' : 'ferramentas'}
+                </tspan>
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      {/* Card flutuante (D82): repete o que o desenho mostra; o leitor de tela usa a lista oculta. */}
+      <div class="cerebro__card" aria-hidden="true" hidden>
+        <p class="cerebro__card-topo">
+          <i class="cerebro__marca"></i>
+          <span></span>
+        </p>
+        <p class="cerebro__card-nome"></p>
+        <p class="cerebro__card-texto"></p>
+        <p class="cerebro__card-acao"></p>
+      </div>
+      {/* Andamento do passeio (só com JS). */}
+      <div class="cerebro__andamento">
+        <span class="cerebro__barra">
+          <i></i>
+        </span>
+        <span class="cerebro__conta" aria-hidden="true"></span>
+        <a class="cerebro__pular" href={`#cerebro-${produtoId}-fim`}>
+          Pular ↓
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {/* Para leitor de tela: a rede inteira em lista (o desenho é decorativo). */}
+  <ul class="sr-only">
+    {temas.map((t) => (
+      <li>
+        {t.nome} ({t.central ? 'central' : 'de apoio'}). {explicacaoDoTema[t.id]} Ferramentas:{' '}
+        {t.ferramentas.map((x) => x.nome).join('; ')}.
+      </li>
+    ))}
+  </ul>
+
+  {/* Legenda do celular: os mesmos rótulos, fora do desenho. */}
+  <ul class="cerebro__legenda" id={`cerebro-${produtoId}-fim`}>
+    {c.rotulos.map((r) => (
+      <li>
+        <button type="button" data-tema={r.tema} aria-pressed="false">
+          <i class:list={['cerebro__marca', `cerebro__marca--${r.lado}`]} />
+          {r.nome} <span>{r.total}</span>
+        </button>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<script>
+  // Acende o tema sob o ponteiro e abre o card de vidro ao lado dele. Tocar num tema o deixa
+  // aceso, com o card do núcleo aberto, até tocar de novo, tocar fora ou apertar Esc.
+  // Sem JS, o desenho e as dicas nativas (<title>) já funcionam.
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-cerebro]')) {
+    const palco = raiz.querySelector<HTMLElement>('.cerebro__palco')!;
+    const card = raiz.querySelector<HTMLElement>('.cerebro__card')!;
+    const [topo, nome, texto, acao] = [
+      '.cerebro__card-topo span',
+      '.cerebro__card-nome',
+      '.cerebro__card-texto',
+      '.cerebro__card-acao',
+    ].map((q) => card.querySelector<HTMLElement>(q)!);
+    const marca = card.querySelector<HTMLElement>('.cerebro__marca')!;
+    const temas = [...raiz.querySelectorAll<Element>('[data-tema]')];
+    const botoes = [...raiz.querySelectorAll<HTMLButtonElement>('.cerebro__legenda button')];
+    const hubDe = (tema: string) =>
+      raiz.querySelector<Element>(`.cerebro__hub[data-tema="${tema}"]`);
+    let fixo: string | null = null;
+    /** Ponto do passeio pela rolagem em que a página está (null fora do trecho). */
+    let atual: Element | null = null;
+
+    // Com JS o card substitui a dica nativa, para não aparecerem as duas.
+    for (const t of raiz.querySelectorAll('svg title')) t.remove();
+
+    const acende = (tema: string | null) => {
+      const ativo = tema ?? fixo ?? atual?.getAttribute('data-tema') ?? null;
+      raiz.toggleAttribute('data-foco', ativo !== null);
+      for (const el of temas)
+        el.classList.toggle('is-foco', el.getAttribute('data-tema') === ativo);
+    };
+
+    /** Abre o card de `el`; `y` (do ponteiro) alinha o card na altura do mouse. */
+    const abre = (el: Element, y?: number) => {
+      const preenche = (alvo: HTMLElement, valor: string | null) => {
+        alvo.textContent = valor ?? '';
+        alvo.hidden = !valor;
+      };
+      preenche(topo, el.getAttribute('data-topo'));
+      preenche(nome, el.getAttribute('data-nome'));
+      preenche(texto, el.getAttribute('data-texto'));
+      preenche(acao, el.getAttribute('data-acao'));
+      marca.classList.toggle('cerebro__marca--dir', el.getAttribute('data-lado') === 'dir');
+      card.hidden = false;
+      posiciona(el, y);
+    };
+    /**
+     * Põe o card ao lado dos pontos acesos, nunca em cima deles: mede a caixa que os pontos do
+     * tema ocupam e tenta, nesta ordem, o lado de dentro do cérebro, o de fora, embaixo e em
+     * cima. No celular o card vai logo abaixo do desenho.
+     */
+    const posiciona = (el: Element, y?: number) => {
+      const p = palco.getBoundingClientRect();
+      const w = card.offsetWidth;
+      const h = card.offsetHeight;
+      let left: number;
+      let top: number;
+      if (estreito()) {
+        left = (p.width - w) / 2;
+        top = p.height + 8;
+      } else {
+        const tema = el.getAttribute('data-tema');
+        const pontos = [
+          el,
+          ...raiz.querySelectorAll(
+            `.cerebro__no[data-tema="${tema}"], .cerebro__hub[data-tema="${tema}"]`,
+          ),
+        ].map((n) => n.getBoundingClientRect());
+        const caixa = {
+          esq: Math.min(...pontos.map((r) => r.left)) - p.left,
+          dir: Math.max(...pontos.map((r) => r.right)) - p.left,
+          cima: Math.min(...pontos.map((r) => r.top)) - p.top,
+          baixo: Math.max(...pontos.map((r) => r.bottom)) - p.top,
+        };
+        const a = el.getBoundingClientRect();
+        const cx = a.left + a.width / 2 - p.left;
+        const cy = (y ?? a.top + a.height / 2) - p.top;
+        const folga = 14;
+        const meioY = Math.max(4, Math.min(cy - h / 2, p.height - h - 4));
+        const meioX = Math.max(4, Math.min(cx - w / 2, p.width - w - 4));
+        const direita = { left: caixa.dir + folga, top: meioY };
+        const esquerda = { left: caixa.esq - folga - w, top: meioY };
+        const opcoes = [
+          ...(el.getAttribute('data-lado') === 'dir' ? [esquerda, direita] : [direita, esquerda]),
+          { left: meioX, top: caixa.baixo + folga },
+          { left: meioX, top: caixa.cima - folga - h },
+        ];
+        const cabe = (o: { left: number; top: number }) =>
+          o.left >= 4 && o.left + w <= p.width - 4 && o.top >= 4 && o.top + h <= p.height - 4;
+        ({ left, top } = opcoes.find(cabe) ?? opcoes[0]!);
+      }
+      card.style.left = `${left}px`;
+      card.style.top = `${top}px`;
+    };
+    const estreito = () => palco.offsetWidth < 560;
+    const fecha = () => {
+      card.hidden = true;
+    };
+    /** Volta ao estado de base: o card do tema fixo, o do ponto do passeio, ou nada. */
+    const volta = () => {
+      acende(null);
+      const alvo = (fixo ? hubDe(fixo) : null) ?? atual;
+      if (alvo) abre(alvo);
+      else fecha();
+    };
+
+    const fixa = (tema: string | null) => {
+      fixo = tema === fixo ? null : tema;
+      marcaBotoes();
+      volta();
+    };
+    const solta = () => {
+      fixo = null;
+      marcaBotoes();
+      volta();
+    };
+    const marcaBotoes = () => {
+      const ativo = fixo ?? atual?.getAttribute('data-tema') ?? null;
+      for (const b of botoes) b.setAttribute('aria-pressed', String(b.dataset.tema === ativo));
+    };
+
+    for (const el of raiz.querySelectorAll('.cerebro__no, .cerebro__hub')) {
+      el.addEventListener('pointerenter', (e) => {
+        const ev = e as PointerEvent;
+        acende(el.getAttribute('data-tema'));
+        if (ev.pointerType === 'mouse') abre(el, ev.clientY);
+      });
+      el.addEventListener('pointermove', (e) => {
+        const ev = e as PointerEvent;
+        if (ev.pointerType === 'mouse' && !card.hidden) posiciona(el, ev.clientY);
+      });
+      el.addEventListener('pointerleave', (e) => {
+        if ((e as PointerEvent).pointerType === 'mouse') volta();
+      });
+      el.addEventListener('focusin', () => {
+        acende(el.getAttribute('data-tema'));
+        abre(el);
+      });
+      el.addEventListener('focusout', volta);
+    }
+
+    for (const el of raiz.querySelectorAll('.cerebro__rotulo, .cerebro__legenda button')) {
+      el.addEventListener('pointerenter', (e) => {
+        if ((e as PointerEvent).pointerType === 'mouse') acende(el.getAttribute('data-tema'));
+      });
+      el.addEventListener('pointerleave', (e) => {
+        if ((e as PointerEvent).pointerType === 'mouse') acende(null);
+      });
+    }
+
+    // Rótulo ou núcleo: fixa o tema (ou solta, se já estava).
+    for (const el of raiz.querySelectorAll('.cerebro__rotulo, .cerebro__hub')) {
+      el.addEventListener('click', () => fixa(el.getAttribute('data-tema')));
+    }
+
+    // ---------- Passeio pela rolagem (D83) ----------
+    const trilho = raiz.querySelector<HTMLElement>('.cerebro__trilho')!;
+    const barra = raiz.querySelector<HTMLElement>('.cerebro__barra i')!;
+    const contaEl = raiz.querySelector<HTMLElement>('.cerebro__conta')!;
+    const reduz = matchMedia('(prefers-reduced-motion: reduce)');
+    const yDe = (el: Element) => Number(el.querySelector('circle')!.getAttribute('cy'));
+    // Só os núcleos dos temas (sem as ferramentas): primeiro a metade central, depois a de
+    // apoio, cada uma de cima para baixo.
+    const ladoDe = (el: Element) => (el.getAttribute('data-lado') === 'dir' ? 1 : 0);
+    const passos = [...raiz.querySelectorAll('.cerebro__hub')].sort(
+      (a, b) => ladoDe(a) - ladoDe(b) || yDe(a) - yDe(b),
+    );
+    raiz.classList.add('cerebro--passeio');
+
+    let passo = 0; // px de rolagem por ponto
+    let topo0 = 0; // onde o palco fica preso, a partir do topo da tela
+    let indice = -2;
+    const mede = () => {
+      passo = Math.max(240, innerHeight * 0.6);
+      // No celular o card vem embaixo do desenho: o palco sobe para caber os dois.
+      topo0 = estreito() ? 84 : Math.max(88, (innerHeight - palco.offsetHeight) / 2);
+      palco.style.top = `${topo0}px`;
+      trilho.style.height = `${palco.offsetHeight + passos.length * passo}px`;
+      rola();
+    };
+    const rola = () => {
+      const andado = topo0 - trilho.getBoundingClientRect().top;
+      const total = passos.length * passo;
+      const i = andado < 0 || andado >= total ? -1 : Math.floor(andado / passo);
+      barra.style.transform = `scaleX(${Math.min(1, Math.max(0, andado / total))})`;
+      if (i === indice) return;
+      indice = i;
+      atual?.classList.remove('is-atual');
+      atual = passos[i] ?? null;
+      atual?.classList.add('is-atual');
+      contaEl.textContent = i < 0 ? `${passos.length} temas` : `${i + 1} de ${passos.length}`;
+      fixo = null;
+      marcaBotoes();
+      volta();
+    };
+    /** Rola até o passo `i` do passeio. */
+    const irPara = (i: number) => {
+      const y = scrollY + trilho.getBoundingClientRect().top - topo0 + (i + 0.5) * passo;
+      scrollTo({ top: y, behavior: reduz.matches ? 'auto' : 'smooth' });
+    };
+    addEventListener('scroll', rola, { passive: true });
+    // "Pular": vai ao fim do passeio, logo depois do último tema.
+    raiz.querySelector('.cerebro__pular')!.addEventListener('click', (e) => {
+      e.preventDefault();
+      const fim = scrollY + trilho.getBoundingClientRect().bottom - topo0 - palco.offsetHeight;
+      scrollTo({ top: fim + 1, behavior: reduz.matches ? 'auto' : 'smooth' });
+    });
+    addEventListener('resize', mede);
+    mede();
+
+    // Legenda (celular): leva o passeio até o núcleo do tema.
+    for (const b of botoes) {
+      b.addEventListener('click', () => {
+        const hub = hubDe(b.dataset.tema ?? '');
+        if (hub) irPara(passos.indexOf(hub));
+      });
+    }
+
+    // Toque num ponto sem link: acende o tema e abre o card do ponto.
+    for (const el of raiz.querySelectorAll('g.cerebro__no')) {
+      el.addEventListener('click', () => {
+        acende(el.getAttribute('data-tema'));
+        abre(el);
+      });
+    }
+
+    // Toque fora dos pontos e temas: fecha tudo.
+    document.addEventListener('click', (e) => {
+      const alvo = e.target as Element;
+      if (alvo.closest?.('.cerebro__no, .cerebro__hub, .cerebro__rotulo, .cerebro__legenda'))
+        return;
+      if (fixo !== null || !card.hidden) solta();
+    });
+
+    raiz.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') solta();
+    });
+  }
+</script>
+
+<style>
+  .cerebro {
+    --claro: color-mix(in srgb, var(--acento) 55%, #e6feff);
+  }
+
+  .cerebro__palco {
+    position: relative;
+  }
+
+  /* ---------- Passeio pela rolagem (D83) ---------- */
+
+  /* O trilho é alto (o JS mede); o palco fica preso na tela enquanto ele passa. */
+  .cerebro--passeio .cerebro__palco {
+    position: sticky;
+  }
+
+  .cerebro--passeio .cerebro__svg {
+    max-width: calc((100svh - 9rem) * 1000 / 640);
+    margin-inline: auto;
+  }
+
+  .cerebro__andamento {
+    display: none;
+  }
+
+  .cerebro--passeio .cerebro__andamento {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 28rem;
+    margin: var(--space-2) auto 0;
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
+
+  .cerebro__barra {
+    flex: 1;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--line);
+    overflow: hidden;
+  }
+
+  .cerebro__barra i {
+    display: block;
+    height: 100%;
+    background: var(--acento);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .cerebro__conta {
+    min-width: 5.5rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .cerebro__pular {
+    font-weight: 600;
+    color: var(--text-strong);
+    text-decoration: none;
+  }
+
+  .cerebro__pular:hover,
+  .cerebro__pular:focus-visible {
+    color: var(--acento);
+    text-decoration: underline;
+  }
+
+  .cerebro__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1000 / 640;
+    font-family: var(--font-ui);
+  }
+
+  /* ---------- Metades ---------- */
+
+  .cerebro__metade {
+    stroke-width: 2;
+  }
+
+  .cerebro__metade--esq {
+    fill: color-mix(in srgb, var(--acento) 9%, transparent);
+    stroke: color-mix(in srgb, var(--acento) 70%, transparent);
+  }
+
+  .cerebro__metade--dir {
+    fill: color-mix(in srgb, var(--claro) 6%, transparent);
+    stroke: color-mix(in srgb, var(--claro) 60%, transparent);
+  }
+
+  .cerebro__lado {
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    fill: var(--text-muted);
+  }
+
+  /* ---------- Ligações e sinais ---------- */
+
+  .cerebro__aresta {
+    fill: none;
+    stroke: color-mix(in srgb, var(--acento) 42%, transparent);
+    stroke-width: 1.2;
+    transition: opacity var(--dur-2) var(--ease);
+  }
+
+  .cerebro__aresta--ponte {
+    stroke: color-mix(in srgb, var(--claro) 50%, transparent);
+    stroke-width: 1.5;
+    stroke-dasharray: 2 5;
+  }
+
+  .cerebro__pulso {
+    fill: none;
+    stroke: var(--claro);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-dasharray: 2.5 97.5;
+    stroke-dashoffset: 100;
+    animation: cerebro-sinal 3.6s linear infinite;
+    transition: opacity var(--dur-2) var(--ease);
+  }
+
+  .cerebro__pulso--1 {
+    animation-delay: -0.45s;
+  }
+  .cerebro__pulso--2 {
+    animation-delay: -0.9s;
+  }
+  .cerebro__pulso--3 {
+    animation-delay: -1.35s;
+  }
+  .cerebro__pulso--4 {
+    animation-delay: -1.8s;
+  }
+  .cerebro__pulso--5 {
+    animation-delay: -2.25s;
+  }
+  .cerebro__pulso--6 {
+    animation-delay: -2.7s;
+  }
+  .cerebro__pulso--7 {
+    animation-delay: -3.15s;
+  }
+
+  @keyframes cerebro-sinal {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .cerebro__guia {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+    transition: opacity var(--dur-2) var(--ease);
+  }
+
+  /* ---------- Neurônios ---------- */
+
+  .cerebro__alvo {
+    fill: transparent;
+  }
+
+  .cerebro__ponto {
+    transition:
+      r var(--dur-2) var(--ease),
+      opacity var(--dur-2) var(--ease);
+  }
+
+  .cerebro__ponto--esq {
+    fill: var(--acento);
+  }
+
+  .cerebro__ponto--dir {
+    fill: var(--claro);
+  }
+
+  .cerebro__no {
+    cursor: pointer;
+    transition: opacity var(--dur-2) var(--ease);
+  }
+
+  .cerebro__no:hover .cerebro__ponto,
+  .cerebro__no:focus-visible .cerebro__ponto {
+    r: 8;
+  }
+
+  /* O ponto em que o passeio está. */
+  .cerebro__no.is-atual .cerebro__ponto {
+    r: 8;
+    filter: drop-shadow(0 0 6px var(--acento));
+  }
+
+  .cerebro__hub.is-atual .cerebro__hub-anel {
+    stroke-width: 3;
+    filter: drop-shadow(0 0 8px var(--acento));
+  }
+
+  .cerebro__link-anel {
+    fill: none;
+    stroke: var(--text-strong);
+    stroke-width: 1.5;
+  }
+
+  .cerebro__no--link:focus-visible {
+    outline: none;
+  }
+
+  .cerebro__no--link:focus-visible .cerebro__link-anel {
+    stroke: var(--acento);
+    stroke-width: 3;
+  }
+
+  /* O Chrome dá foco a um <g> clicado; sem anel nele (não é alvo de teclado). */
+  g.cerebro__no:focus,
+  .cerebro__hub:focus {
+    outline: none;
+  }
+
+  .cerebro__hub {
+    cursor: pointer;
+    transition: opacity var(--dur-2) var(--ease);
+  }
+
+  .cerebro__hub-anel {
+    fill: color-mix(in srgb, var(--acento) 18%, var(--bg, #000523));
+    stroke: var(--acento);
+    stroke-width: 1.5;
+  }
+
+  .cerebro__hub-nucleo--esq {
+    fill: var(--acento);
+  }
+
+  .cerebro__hub-nucleo--dir {
+    fill: var(--claro);
+  }
+
+  /* ---------- Rótulos dos temas ---------- */
+
+  .cerebro__rotulo {
+    cursor: pointer;
+    transition: opacity var(--dur-2) var(--ease);
+  }
+
+  .cerebro__rotulo-nome {
+    font-size: 17px;
+    font-weight: 650;
+    fill: var(--text-strong);
+  }
+
+  .cerebro__rotulo-conta {
+    font-size: 13px;
+    fill: var(--text-muted);
+  }
+
+  .cerebro__rotulo:hover .cerebro__rotulo-nome {
+    fill: var(--acento);
+  }
+
+  /* ---------- Foco num tema: o resto apaga ---------- */
+
+  .cerebro[data-foco]
+    :is(.cerebro__no, .cerebro__hub, .cerebro__rotulo, .cerebro__guia):not(.is-foco),
+  .cerebro[data-foco] :is(.cerebro__aresta, .cerebro__pulso):not(.is-foco) {
+    opacity: 0.14;
+  }
+
+  .cerebro[data-foco] .cerebro__aresta.is-foco {
+    stroke: var(--acento);
+    stroke-width: 1.8;
+  }
+
+  /* ---------- Card flutuante de vidro (D82) ---------- */
+
+  .cerebro__card {
+    position: absolute;
+    z-index: 3;
+    width: min(17rem, calc(100% - 8px));
+    padding: 0.85rem 1rem 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 1.1rem;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 0 24px rgba(255, 255, 255, 0.04),
+      0 14px 36px rgba(0, 5, 35, 0.45);
+    font-family: var(--font-ui);
+    color: var(--text-strong);
+    pointer-events: none;
+    animation: cerebro-card var(--dur-2) var(--ease);
+  }
+
+  .cerebro__card[hidden] {
+    display: none;
+  }
+
+  @keyframes cerebro-card {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
+  .cerebro__card > p {
+    margin: 0;
+  }
+
+  .cerebro__card > p[hidden] {
+    display: none;
+  }
+
+  .cerebro__card-topo {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .cerebro__card > .cerebro__card-nome {
+    margin-top: 0.3rem;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    line-height: 1.2;
+  }
+
+  .cerebro__card > .cerebro__card-texto {
+    margin-top: 0.4rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--text);
+  }
+
+  .cerebro__card > .cerebro__card-acao {
+    margin-top: 0.55rem;
+    font-size: 0.8125rem;
+    font-weight: 650;
+    color: var(--acento);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .cerebro__card {
+      background: rgba(0, 5, 35, 0.96);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .cerebro__card {
+      background: var(--bg, #000523);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border-color: rgba(255, 255, 255, 0.6);
+    }
+  }
+
+  /* ---------- Rodapé e legenda ---------- */
+
+  .cerebro__legenda {
+    display: none;
+  }
+
+  .cerebro__marca {
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--acento);
+  }
+
+  .cerebro__marca--dir {
+    background: var(--claro);
+  }
+
+  /* Celular: o desenho perde as margens dos rótulos; a legenda vem embaixo. */
+  @media (max-width: 40rem) {
+    .cerebro__svg {
+      aspect-ratio: 640 / 640;
+    }
+
+    .cerebro__rotulo,
+    .cerebro__guia {
+      display: none;
+    }
+
+    .cerebro__lado {
+      font-size: 24px;
+    }
+
+    .cerebro__legenda {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin: var(--space-4) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .cerebro__legenda button {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-height: 2.25rem;
+      padding: 0.25rem 0.75rem;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      font-family: var(--font-ui);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      background: none;
+      color: var(--text-strong);
+      cursor: pointer;
+    }
+
+    .cerebro__legenda button[aria-pressed='true'] {
+      border-color: var(--acento);
+      background: color-mix(in srgb, var(--acento) 16%, transparent);
+    }
+
+    .cerebro__legenda span {
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cerebro__pulso {
+      display: none;
+    }
+
+    .cerebro__card {
+      animation: none;
+    }
+  }
+</style>
