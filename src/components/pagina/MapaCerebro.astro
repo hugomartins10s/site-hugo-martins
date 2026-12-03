@@ -452,14 +452,38 @@ const cardDoHub = (n: (typeof hubs)[number]) => {
     const bloco = raiz.closest<HTMLElement>('[data-passeio-palco]');
     const preso = trilho !== null && bloco !== null;
     raiz.classList.toggle('cerebro--preso', preso);
+    // D126: no celular, o que se declara solto (a chamada com o botão de WhatsApp) sai do bloco
+    // preso e vem logo depois do passeio, para o mapa ganhar a altura da tela.
+    const chamada = bloco?.querySelector<HTMLElement>('[data-passeio-solta]') ?? null;
+    const svg = raiz.querySelector<SVGSVGElement>('.cerebro__svg')!;
+    const abas = document.querySelector<HTMLElement>('[data-abas]');
+    /** No celular não há barra no topo (D128): o bloco prende quase encostado no alto da tela. */
+    const TOPO_CELULAR = 12;
+    const ajustaCelular = () => {
+      if (!preso) return;
+      if (chamada) {
+        if (estreito() && chamada.parentElement === bloco) trilho.after(chamada);
+        if (!estreito() && chamada.parentElement !== bloco) bloco.append(chamada);
+      }
+      // O mapa ocupa 90% da largura da tela (D125), menos se o bloco preso não couber entre o
+      // topo e a barra de abas.
+      raiz.style.removeProperty('--cerebro-max');
+      if (!estreito()) return;
+      const caixaAbas = abas?.getBoundingClientRect();
+      const fundo = caixaAbas && caixaAbas.height > 0 ? caixaAbas.top : innerHeight;
+      const resto = bloco.offsetHeight - svg.getBoundingClientRect().height;
+      const cabe = fundo - TOPO_CELULAR - 12 - resto;
+      raiz.style.setProperty('--cerebro-max', `${Math.round(Math.max(180, cabe))}px`);
+    };
     let passo = 0; // px de rolagem por tema
     let topo0 = 0; // onde o bloco fica preso, a partir do topo da tela
     let indice = -2;
     const mede = () => {
       if (!preso) return rola();
+      ajustaCelular();
       passo = Math.max(240, innerHeight * 0.6);
       const alto = bloco.offsetHeight;
-      topo0 = estreito() ? 76 : Math.max(84, (innerHeight - alto) / 2);
+      topo0 = estreito() ? TOPO_CELULAR : Math.max(84, (innerHeight - alto) / 2);
       bloco.style.position = 'sticky';
       bloco.style.top = `${topo0}px`;
       trilho.style.height = `${alto + passos.length * passo}px`;
@@ -479,7 +503,10 @@ const cardDoHub = (n: (typeof hubs)[number]) => {
       indice = i;
       // Durante o passeio preso, o botão flutuante de WhatsApp sai no celular: o botão de
       // WhatsApp está logo embaixo do mapa (D95).
-      raiz.classList.toggle('is-passeando', preso && i >= 0);
+      raiz.classList.toggle(
+        'is-passeando',
+        preso && i >= 0 && (!chamada || chamada.parentElement === bloco),
+      );
       atual?.classList.remove('is-atual');
       atual = passos[i] ?? null;
       atual?.classList.add('is-atual');
@@ -498,7 +525,16 @@ const cardDoHub = (n: (typeof hubs)[number]) => {
       });
     };
     addEventListener('scroll', rola, { passive: true });
-    addEventListener('resize', mede);
+    // D127: no celular, a barra de endereço do navegador encolhe e cresce durante a rolagem e
+    // muda a altura da tela. Remedir aí mudava a altura do trilho no meio da rolagem e a página
+    // pulava. Só a largura (girar o aparelho) remede; em telas com mouse, qualquer mudança.
+    const toque = matchMedia('(pointer: coarse)');
+    let larguraMedida = innerWidth;
+    addEventListener('resize', () => {
+      if (toque.matches && innerWidth === larguraMedida) return;
+      larguraMedida = innerWidth;
+      mede();
+    });
     mede();
 
     // Legenda (celular): leva o passeio até o núcleo do tema.
@@ -1000,20 +1036,19 @@ const cardDoHub = (n: (typeof hubs)[number]) => {
       display: none;
     }
 
+    /* D125: o desenho ocupa 90% da largura da tela, passando um pouco das margens do container.
+       Preso, o JS baixa o limite (--cerebro-max) só se o bloco não couber acima da barra de abas. */
+    .cerebro__svg,
+    .cerebro--passeio .cerebro__svg,
+    .cerebro--cerebro.cerebro--passeio .cerebro__svg {
+      --largura: min(90vw, var(--cerebro-max, 90vw));
+      width: var(--largura);
+      max-width: none;
+      margin-inline: calc((100% - var(--largura)) / 2);
+    }
+
     /* Preso, o card deixa de flutuar: as informações entram no bloco, embaixo do cérebro e
        acima da barra do passeio, com o espaço reservado para o bloco não pular. */
-    .cerebro--preso .cerebro__svg {
-      max-width: calc(100svh - 33rem);
-    }
-
-    .cerebro--cerebro.cerebro--preso .cerebro__svg {
-      max-width: calc(100svh - 35rem);
-    }
-
-    /* O favo é mais alto que largo: ganha um pouco mais de largura no celular. */
-    .cerebro--colmeia.cerebro--preso .cerebro__svg {
-      max-width: calc(100svh - 30rem);
-    }
 
     .cerebro--preso .cerebro__card {
       position: static;

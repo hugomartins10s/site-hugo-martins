@@ -222,7 +222,7 @@ const lado = 2 * raio(aneis) + 8;
             <p class="bloco__rotulo">Métodos e ferramentas usados</p>
             <MapaCerebro centro={f.nome} produtoId={produto.id} forma={forma} />
           </div>
-          <div class="formacao-secao__cta">
+          <div class="formacao-secao__cta" data-passeio-solta>
             {/* D94, D122: RASCUNHO DO CLAUDE (P45), título e texto da chamada precisam de revisão. */}
             {chamada && (
               <>
@@ -248,6 +248,13 @@ const lado = 2 * raio(aneis) + 8;
 
 <style>
   /* ---------- Os três tons (D73): fundo escuro próprio e um acento ---------- */
+
+  /* D128: no celular não há barra no topo; a formação para no alto da tela. */
+  @media (max-width: 67.99rem) {
+    .formacao-secao.formacao-secao {
+      scroll-margin-top: 0;
+    }
+  }
 
   .formacao-secao {
     --acento: var(--hm-teal);
@@ -422,18 +429,28 @@ const lado = 2 * raio(aneis) + 8;
     margin-bottom: 0;
   }
 
+  /* D125: no celular, a imagem inteira, sem degradê, e o nome e o slogan embaixo dela. */
   @media (max-width: 40rem) {
+    .formacao-secao__grade--capa .formacao-secao__capa {
+      overflow: visible;
+      border-radius: 0;
+    }
+
     .formacao-secao__grade--capa .formacao-secao__imagem {
-      aspect-ratio: 4 / 3;
+      aspect-ratio: auto;
+      border-radius: var(--radius-card);
     }
 
     .formacao-secao__grade--capa .formacao-secao__capa::after {
-      background: linear-gradient(
-        to top,
-        color-mix(in srgb, var(--bg) 94%, transparent) 0%,
-        color-mix(in srgb, var(--bg) 55%, transparent) 38%,
-        transparent 70%
-      );
+      content: none;
+    }
+
+    .formacao-secao__titulo--capa {
+      position: static;
+      max-width: none;
+      margin-top: var(--space-4);
+      padding-inline: var(--space-4);
+      text-shadow: none;
     }
 
     .formacao-secao__titulo--capa .formacao-secao__nome {
@@ -653,19 +670,15 @@ const lado = 2 * raio(aneis) + 8;
     color: var(--text);
   }
 
-  /* No celular, o título menor e sem a frase de apoio, para o bloco preso caber acima da
-     barra de abas. */
+  /* No celular, a chamada sai do bloco preso e vem depois do passeio (D126), com o título um
+     pouco menor. */
   @media (max-width: 40rem) {
     .formacao-secao__cta-titulo {
-      font-size: var(--step-1);
-    }
-
-    .formacao-secao__cta-texto {
-      display: none;
+      font-size: var(--step-2);
     }
 
     .formacao-secao__cta {
-      margin-top: var(--space-3);
+      margin-top: var(--space-5);
     }
 
     /* Numa linha só, mesmo com o nome longo do Potencial Humano. */
