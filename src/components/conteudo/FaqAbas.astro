@@ -22,11 +22,17 @@ interface Props {
   grupos: Grupo[];
   titulo?: string;
   descricao?: string;
+  /** Fundo navy (D130, na Home), para a seção se separar das vizinhas claras. */
+  tema?: 'navy';
 }
-const { grupos, titulo = 'Perguntas frequentes', descricao } = Astro.props;
+const { grupos, titulo = 'Perguntas frequentes', descricao, tema } = Astro.props;
 ---
 
-<section id="perguntas" class="faq-abas secao" aria-labelledby="perguntas-titulo">
+<section
+  id="perguntas"
+  class:list={['faq-abas secao', { 'tema-navy faq-abas--navy': tema === 'navy' }]}
+  aria-labelledby="perguntas-titulo"
+>
   <div class="container">
     <header class="faq-abas__cabeca">
       <h2 id="perguntas-titulo">{titulo}</h2>
@@ -147,6 +153,17 @@ const { grupos, titulo = 'Perguntas frequentes', descricao } = Astro.props;
 </script>
 
 <style>
+  /* D130: navy um pouco mais claro que o das formações, entre a Lumi e o pedido de proposta. */
+  .faq-abas--navy {
+    background: #0b1238;
+  }
+
+  /* O painel da Lumi sobre o navy: o azul dela clareia para aparecer no fundo escuro. */
+  .faq-abas--navy .faq-abas__painel[data-brand='lumi'] {
+    --brand-2: #5cb8e6;
+    --focus: #5cb8e6;
+  }
+
   .faq-abas__cabeca {
     margin-bottom: var(--space-7);
     text-align: center;
