@@ -14,7 +14,6 @@ export const frasesDaPessoa: string[] = [
   'Eu não posso.',
   'Eu nunca consigo.',
   'Sou inútil.',
-  'A vida é uma bosta.',
   'Não tenho dinheiro.',
   'Comigo é sempre assim.',
   'Melhor não incomodar.',
