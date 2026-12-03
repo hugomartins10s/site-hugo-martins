@@ -17,6 +17,8 @@ export const hubs = {
 export const ancoraDoProduto = (p: Produto) => (/^\d/.test(p.id) ? `programa-${p.id}` : p.id);
 
 export const caminhoDoProduto = (p: Produto) => `/#${ancoraDoProduto(p)}`;
+/** Página própria de um programa da Lumi (D117): o "Saber mais" dos cards de Para empresas. */
+export const paginaDoPrograma = (p: Produto) => `/para-empresas/${p.id}/`;
 
 export async function produtosDaFrente(frente: Frente): Promise<Produto[]> {
   const lista = await getCollection('produtos', (p) => p.data.frente === frente);

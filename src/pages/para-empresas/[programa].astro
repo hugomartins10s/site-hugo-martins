@@ -1,0 +1,166 @@
+---
+/**
+ * Página de cada programa da Lumi (D117): o "Saber mais" dos cards de Para empresas, na Home.
+ * As páginas por programa tinham saído na D65 e na landing única (D74); voltam só para os três
+ * treinamentos da Lumi, com a identidade dela (data-brand="lumi").
+ *
+ * Tudo vem do arquivo do produto (src/content/produtos/empresas), sem texto novo: nome,
+ * subtítulo, resumo, "Para quem", os conceitos do Método onde o programa é trabalhado (saíram do
+ * card) e as perguntas. O corpo do arquivo ainda é [PENDENTE] (P25) e não aparece.
+ * Links obrigatórios (spec 4.3): Para empresas, os outros dois programas e os conceitos.
+ */
+import Base from '../../layouts/Base.astro';
+import Topo from '../../components/layout/Topo.astro';
+import Lead from '../../components/conteudo/Lead.astro';
+import Faq from '../../components/conteudo/Faq.astro';
+import Atualizado from '../../components/conteudo/Atualizado.astro';
+import CrossFrontNotice from '../../components/conteudo/CrossFrontNotice.astro';
+import ConceitoCards from '../../components/pagina/ConceitoCards.astro';
+import GlassButton from '../../components/glass/GlassButton.astro';
+import { conceitosDoProduto } from '../../lib/conceitos';
+import { url } from '../../lib/links';
+import { paginaDoPrograma, produtosDaFrente, type Produto } from '../../lib/produtos';
+import { noLumi, noServico } from '../../lib/schema/grafo';
+import { urlAbsolutaDoCaminho, urlInicio } from '../../lib/seo';
+import { trilha } from '../../lib/trilha';
+
+export async function getStaticPaths() {
+  const todos = await produtosDaFrente('empresas');
+  return todos.map((produto) => ({ params: { programa: produto.id }, props: { produto, todos } }));
+}
+
+interface Props {
+  produto: Produto;
+  todos: Produto[];
+}
+const { produto, todos } = Astro.props;
+const d = produto.data;
+const conceitos = await conceitosDoProduto(produto.id);
+const outros = todos.filter((p) => p.id !== produto.id);
+
+const caminho = trilha(['Para empresas', '/#para-empresas'], [d.titulo, paginaDoPrograma(produto)]);
+const inicio = urlInicio(Astro.site);
+const urlPagina = urlAbsolutaDoCaminho(Astro.url.pathname, Astro.site);
+const schema = [
+  noServico(inicio, urlPagina, {
+    nome: d.titulo,
+    descricao: d.resumo,
+    frente: 'empresas',
+  }),
+  noLumi(inicio, urlAbsolutaDoCaminho(url('/#para-empresas'), Astro.site)),
+];
+---
+
+<Base
+  title={d.tituloSeo ?? `${d.titulo} · Lumi – Soluções Integradas`}
+  description={d.resumo}
+  marca="lumi"
+  trilha={caminho}
+  schema={schema}
+  principal={`${urlPagina}#servico`}
+  atualizado={d.atualizado.toISOString()}
+>
+  <Topo trilha={caminho}>
+    <span class="eyebrow">Lumi – Soluções Integradas</span>
+    <h1 class="display">{d.titulo}</h1>
+    {d.subtitulo && <p class="programa__subtitulo">{d.subtitulo}</p>}
+    <Lead>{d.resumo}</Lead>
+    <div class="programa__acoes">
+      {/* D119: o pedido de proposta é o formulário no fim da Home, com este treinamento escolhido. */}
+      <GlassButton href={url('/#proposta')} tamanho="grande" data-programa={produto.id}>
+        Solicitar proposta
+      </GlassButton>
+    </div>
+  </Topo>
+
+  <div class="container secao programa">
+    {d.fatos.map((x) => (
+      <section class="programa__fato" aria-label={x.rotulo}>
+        <h2>{x.rotulo}</h2>
+        <p>{x.valor}</p>
+      </section>
+    ))}
+
+    {conceitos.length > 0 && (
+      <section aria-labelledby="metodos">
+        <h2 id="metodos">Métodos e ferramentas usados</h2>
+        <ConceitoCards conceitos={conceitos} eyebrow={() => 'Método'} />
+      </section>
+    )}
+
+    <Faq itens={d.faq} />
+
+    <section aria-labelledby="outros">
+      <h2 id="outros">Os outros treinamentos da Lumi</h2>
+      <ul class="programa__outros">
+        {outros.map((p) => (
+          <li>
+            <a href={url(paginaDoPrograma(p))}>{p.data.titulo}</a>
+            {p.data.subtitulo && <span> · {p.data.subtitulo}</span>}
+          </li>
+        ))}
+        <li>
+          <a href={url('/#para-empresas')}>Todos os treinamentos para empresas</a>
+        </li>
+      </ul>
+    </section>
+
+    <CrossFrontNotice para="pessoal" />
+    <Atualizado data={d.atualizado} />
+  </div>
+</Base>
+
+<script>
+  // D119: o botão "Solicitar proposta" leva o treinamento escolhido ao formulário da Home.
+  import { guardaProgramaClicado } from '../../lib/proposta';
+
+  guardaProgramaClicado();
+</script>
+
+<style>
+  .programa {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .programa__subtitulo {
+    margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+    font-size: var(--step-1);
+    color: var(--text-muted);
+  }
+
+  .programa__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+  }
+
+  .programa h2 {
+    margin-bottom: var(--space-4);
+  }
+
+  .programa__fato p {
+    max-width: none;
+    margin: 0;
+    font-size: var(--step-1);
+    color: var(--text);
+  }
+
+  .programa__outros {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .programa__outros a {
+    font-weight: 600;
+  }
+
+  .programa__outros span {
+    color: var(--text-muted);
+  }
+</style>

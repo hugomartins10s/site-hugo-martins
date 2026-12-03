@@ -174,11 +174,20 @@ export function verificarLigacoes(html, { arquivo }) {
   if (produto) {
     const [, frente, id] = produto;
     const irmaos = [...idsLinkados(links, frente)].filter((x) => x !== id);
-    if (!linka(links, `/${frente}/`)) erros.push(`produto sem link para o hub /${frente}/`);
+    // Desde a landing única (D74, D117), o hub é a seção da Home (/#para-empresas).
+    if (!linka(links, `/${frente}/`) && !ancorasDoMain(html).includes(frente))
+      erros.push(`produto sem link para o hub /${frente}/`);
     if (irmaos.length < 2) erros.push(`produto linka ${irmaos.length} dos outros dois produtos`);
     if (conceitos.size < 2 || conceitos.size > 4)
       erros.push(`produto linka ${conceitos.size} conceitos do Método (precisa de 2 a 4)`);
-    if (!linka(links, '/contato/')) erros.push('produto sem link para /contato/');
+    // Sem a página /contato/ (D74), o contato é o WhatsApp do Hugo.
+    // Contato: /contato/, um link de WhatsApp ou o pedido de proposta da Home (D119).
+    if (
+      !linka(links, '/contato/') &&
+      !/href="https:\/\/wa\.me\//.test(html) &&
+      !/href="[^"]*\/#proposta"/.test(html)
+    )
+      erros.push('produto sem link para /contato/ nem para o WhatsApp');
   }
 
   const conceito = arquivo.match(CONCEITO);
@@ -225,9 +234,10 @@ export function verificarRegras(html, { arquivo }) {
       erros.push('Para você sem o aviso "É uma empresa? Veja a Lumi"');
   }
 
-  // Landing única (D74): a frente pessoal com o aviso legal; a seção da Lumi com a identidade dela.
+  // Landing única (D74): o aviso legal da frente pessoal (desde a D107, só o do rodapé); a seção
+  // da Lumi com a identidade dela.
   if (arquivo === 'index.html') {
-    if (!/<aside\b[^>]*aria-label="Aviso legal"/.test(html))
+    if (!/class="aviso aviso--rodape"/.test(html))
       erros.push('landing sem o aviso legal da frente pessoal');
     if (!/<section\b[^>]*id="para-empresas"[^>]*data-brand="lumi"/.test(html))
       erros.push('landing sem a seção Para empresas com data-brand="lumi"');
@@ -236,7 +246,7 @@ export function verificarRegras(html, { arquivo }) {
 
   if (/^para-empresas\//.test(arquivo)) {
     if (!lumi) erros.push('página da Lumi sem data-brand="lumi"');
-    if (!avisoCruzadoPara(html, '/para-voce/'))
+    if (!avisoCruzadoPara(html, '(/para-voce/|/#para-voce)'))
       erros.push('sem o aviso "Procura o trabalho individual? Veja Para você"');
   }
   return erros;

@@ -199,7 +199,8 @@ test('ligações: conceito exige hub, vizinho e produto; post exige conceito e p
 
 test('regras: landing (D74) exige aviso legal e a seção da Lumi com a identidade dela', () => {
   const arquivo = 'index.html';
-  const aviso = '<aside class="aviso" aria-label="Aviso legal">x</aside>';
+  // D107: na landing vale o aviso do rodapé.
+  const aviso = '<div class="aviso aviso--rodape">x</div>';
   const lumi = '<section id="para-empresas" class="secao" data-brand="lumi">x</section>';
   assert.equal(verificarRegras(html({ corpo: aviso }), { arquivo }).length, 1);
   assert.equal(verificarRegras(html({ corpo: lumi }), { arquivo }).length, 1);
