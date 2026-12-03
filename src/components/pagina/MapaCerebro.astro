@@ -17,10 +17,13 @@
  * - No celular o SVG corta as margens dos rótulos e eles viram uma legenda em HTML.
  * - `forma="arvore"` (D90): o mesmo esquema desenhado como árvore (src/lib/arvore.ts): tronco,
  *   raízes, um galho até cada tema e as ferramentas em volta, na copa.
+ * - `forma="colmeia"` (D101): em favo de mel (src/lib/colmeia.ts), um alvéolo por ponto; o
+ *   alvéolo acende com o tema.
  */
 import { getCollection } from 'astro:content';
 import { explicacaoDoTema, temasDoProduto } from '../../data/ferramentas';
 import { desenhaArvore } from '../../lib/arvore';
+import { desenhaColmeia } from '../../lib/colmeia';
 import { desenhaCerebro, H, linhas, W } from '../../lib/cerebro';
 import { caminhoDoConceito } from '../../lib/conceitos';
 import { url } from '../../lib/links';
@@ -28,12 +31,17 @@ import { url } from '../../lib/links';
 interface Props {
   centro: string;
   produtoId: string;
-  forma?: 'cerebro' | 'arvore';
+  forma?: 'cerebro' | 'arvore' | 'colmeia';
 }
 const { centro, produtoId, forma = 'cerebro' } = Astro.props;
 
 const existentes = new Set((await getCollection('conceitos')).map((c) => c.id));
-const c = forma === 'arvore' ? desenhaArvore(produtoId) : desenhaCerebro(produtoId);
+const c =
+  forma === 'arvore'
+    ? desenhaArvore(produtoId)
+    : forma === 'colmeia'
+      ? desenhaColmeia(produtoId)
+      : desenhaCerebro(produtoId);
 const href = (conceito?: string) =>
   conceito && existentes.has(conceito) ? url(caminhoDoConceito(conceito)) : null;
 
@@ -73,7 +81,7 @@ const cardDoHub = (n: (typeof hubs)[number]) => {
     >
       <g aria-hidden="true">
         {c.silhuetas.map((s) => (
-          <path class={s.classe} d={s.d} />
+          <path class={s.classe} d={s.d} data-tema={s.tema} />
         ))}
 
         {c.arestas.map((a) => (
@@ -133,7 +141,7 @@ const cardDoHub = (n: (typeof hubs)[number]) => {
           </g>
         ))}
 
-        {forma === 'cerebro' && (
+        {forma !== 'arvore' && (
           <>
             <text class="cerebro__lado" x="340" y="608" text-anchor="middle">
               Central
@@ -631,6 +639,33 @@ const cardDoHub = (n: (typeof hubs)[number]) => {
     stroke-width: 4;
   }
 
+  /* Colmeia (D101): os alvéolos do favo, na cor do lado; o do tema aceso ganha mais cor. */
+  .cerebro__favo {
+    stroke-width: 1.2;
+    transition:
+      opacity var(--dur-2) var(--ease),
+      fill var(--dur-2) var(--ease);
+  }
+
+  .cerebro__favo--esq {
+    fill: color-mix(in srgb, var(--acento) 8%, transparent);
+    stroke: color-mix(in srgb, var(--acento) 45%, transparent);
+  }
+
+  .cerebro__favo--dir {
+    fill: color-mix(in srgb, var(--claro) 6%, transparent);
+    stroke: color-mix(in srgb, var(--claro) 40%, transparent);
+  }
+
+  .cerebro[data-foco] .cerebro__favo:not(.is-foco) {
+    opacity: 0.3;
+  }
+
+  .cerebro[data-foco] .cerebro__favo.is-foco {
+    fill: color-mix(in srgb, var(--acento) 20%, transparent);
+    stroke: var(--acento);
+  }
+
   .cerebro__lado {
     font-size: 13px;
     font-weight: 650;
@@ -973,6 +1008,11 @@ const cardDoHub = (n: (typeof hubs)[number]) => {
 
     .cerebro--cerebro.cerebro--preso .cerebro__svg {
       max-width: calc(100svh - 35rem);
+    }
+
+    /* O favo é mais alto que largo: ganha um pouco mais de largura no celular. */
+    .cerebro--colmeia.cerebro--preso .cerebro__svg {
+      max-width: calc(100svh - 30rem);
     }
 
     .cerebro--preso .cerebro__card {

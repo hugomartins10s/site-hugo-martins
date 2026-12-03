@@ -40,7 +40,7 @@ export type Aresta = {
 };
 
 /** Formas de fundo do desenho (metades do cérebro; copa, tronco e raízes da árvore). */
-export type Silhueta = { d: string; classe: string };
+export type Silhueta = { d: string; classe: string; tema?: string };
 
 export type Rotulo = {
   tema: string;

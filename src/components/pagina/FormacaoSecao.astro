@@ -1,13 +1,13 @@
 ---
 /**
  * Uma formação da frente pessoal numa seção própria, com cor própria (D73): título da seção,
- * imagem e produto (nome, slogan, descrição, botão de WhatsApp com mensagem pronta; D67, D74) e, embaixo, um painel que mostra o que
- * ela é: um gráfico do que ela trabalha, a ficha e o mapa das ferramentas. O lugar na esteira
- * ficou no esquema da abertura de "As formações" (D92).
+ * capa num card de vidro com o resumo (D85, D93) e, embaixo, a rede das ferramentas com o passeio
+ * pela rolagem e o botão de WhatsApp preso embaixo dela (D95). O lugar na esteira ficou no
+ * esquema da abertura de "As formações" (D92). As três seguem o mesmo padrão desde a D102.
  *
  * Tudo vem dos dados do produto (src/content/produtos/pessoal), sem texto novo:
- * - gráfico: 10S → as sessões (fato "Sessões"); os outros → os itens do fato "Foco";
- * - ficha: os fatos do produto; mapa: os temas e as ferramentas do acervo (D77).
+ * - meio do card: os itens do fato "Foco" (círculos no Humano, lista no Corporativo);
+ * - mapa: os temas e as ferramentas do acervo (D77).
  *
  * Cores: cada seção é escura (contexto .tema-navy) com fundo e acento próprios (`tom`).
  */
@@ -19,7 +19,6 @@ import { whatsappDoProduto } from '../../lib/mensagens';
 import GlassButton from '../glass/GlassButton.astro';
 import WhatsApp from '../icones/WhatsApp.astro';
 import MapaCerebro from './MapaCerebro.astro';
-import MapaMetodos from './MapaMetodos.astro';
 
 interface Props {
   formacao: Formacao;
@@ -32,8 +31,9 @@ const { formacao: f, produto, indice } = Astro.props;
 const fato = (rotulo: string) => produto.data.fatos.find((x) => x.rotulo === rotulo)?.valor;
 const etapa = fato('Etapa');
 const ehEntrada = produto.id === '10s';
-/** Capa na largura toda, no card de vidro (D85, D93): 10S e, desde a D97, o Potencial Humano. */
-const ehCapa = produto.id !== 'potencial-corporativo';
+/** Capa na largura toda, no card de vidro (D85, D93): 10S, Potencial Humano (D97) e, desde a
+ * D102, o Potencial Corporativo. */
+const ehCapa = Boolean(f.imagem);
 const tom = ehEntrada ? 'noite' : produto.id === 'potencial-humano' ? 'mata' : 'terra';
 
 // Itens do foco, depois dos dois-pontos (Potencial Humano e Corporativo).
@@ -45,13 +45,14 @@ const itensFoco = ehEntrada
       .map((s) => s.trim())
       .filter(Boolean);
 
-const ficha = produto.data.fatos.filter((x) => x.rotulo !== 'Etapa');
 const ancora = ancoraDoProduto(produto);
 const id = `${ancora}-titulo`;
 /** As frases do resumo, separadas pelo ponto final (o card do 10S as põe lado a lado). */
 const frasesDoResumo = f.resumo.split(/(?<=[.!?])\s+/).filter(Boolean);
 /** D100: no Potencial Humano, os círculos do convívio vão para o meio do card, entre as frases. */
-const aneisNoCard = ehCapa && Boolean(f.imagem) && produto.id === 'potencial-humano';
+const aneisNoCard = ehCapa && produto.id === 'potencial-humano';
+/** D102/D103: no Potencial Corporativo, as frentes do trabalho vêm embaixo do texto do card. */
+const frentesNoCard = ehCapa && produto.id === 'potencial-corporativo';
 /** As frases em dois lados, com o total de letras o mais parecido possível. */
 const corte = (() => {
   let melhor = 1;
@@ -63,8 +64,9 @@ const corte = (() => {
   }
   return melhor;
 })();
-/** Cérebro (10S) e árvore (Potencial Humano) têm o passeio pela rolagem; o Corporativo, o mapa. */
-const temPasseio = produto.id !== 'potencial-corporativo';
+/** A forma da rede de cada formação: cérebro (10S, D79), árvore (Potencial Humano, D90) e
+ * colmeia (Potencial Corporativo, D101). */
+const forma = ehEntrada ? 'cerebro' : produto.id === 'potencial-humano' ? 'arvore' : 'colmeia';
 const artigo = f.nome === '10S' ? 'o 10S' : `o ${f.nome}`;
 
 // Anéis do Potencial Humano: do centro (você) para fora, na ordem do fato.
@@ -124,7 +126,7 @@ const lado = 2 * raio(aneis) + 8;
         {aneisNoCard ? (
           /* D100: frases dos dois lados e, no meio, os círculos do convívio, saindo da borda de
              baixo do card (cortados nela, sem vazar nem subir na foto). */
-          <div class="formacao-secao__resumo formacao-secao__resumo--aneis">
+          <div class="formacao-secao__resumo formacao-secao__resumo--meio">
             <div class="formacao-secao__lado formacao-secao__lado--a">
               {frasesDoResumo.slice(0, corte).map((frase) => (
                 <p>{frase}</p>
@@ -169,27 +171,10 @@ const lado = 2 * raio(aneis) + 8;
         ) : (
           <p class="formacao-secao__resumo">{f.resumo}</p>
         )}
-        {/* D95: com o passeio pela rolagem (cérebro, árvore), o botão fica preso embaixo do mapa. */}
-        {!temPasseio && (
-          <GlassButton
-            href={whatsappDoProduto(produto.id)}
-            tamanho="grande"
-            rel="noopener"
-            target="_blank"
-          >
-            <WhatsApp tamanho={20} />
-            Quero saber mais sobre {artigo}
-          </GlassButton>
-        )}
-      </div>
-    </div>
-
-    <div class:list={['formacao-secao__painel', { 'formacao-secao__painel--um': ehCapa }]}>
-      {/* 1. O gráfico do que ela trabalha (D84: o 10S não tem mais o bloco das 10 sessões). */}
-      {/* No Potencial Humano os círculos foram para o card da foto (D100). */}
-      {!ehCapa && (
-        <figure class="bloco">
-          <>
+        {/* D103: no Corporativo, o texto inteiro em cima e as frentes embaixo dele, em
+            sequência: na horizontal em telas grandes, na vertical no celular. */}
+        {frentesNoCard && (
+          <figure class="formacao-secao__frentes">
             <figcaption class="bloco__rotulo">O que é trabalhado</figcaption>
             <ol class="frentes-trabalho">
               {itensFoco.map((item, i) => (
@@ -201,31 +186,13 @@ const lado = 2 * raio(aneis) + 8;
                 </li>
               ))}
             </ol>
-          </>
-        </figure>
-      )}
+          </figure>
+        )}
+        {/* D95: o botão fica preso embaixo do mapa, no passeio pela rolagem. */}
+      </div>
+    </div>
 
-      {/* 2. A ficha (D84: no 10S saiu, a pedido; D97: no Potencial Humano também). */}
-      {!ehCapa && (
-        <div class="bloco">
-          <p class="bloco__rotulo">Em resumo</p>
-          <dl class="ficha">
-            {ficha
-              .filter((x) => x.rotulo !== 'Foco')
-              .map((x) => (
-                <div>
-                  <dt>{x.rotulo}</dt>
-                  <dd>{x.valor}</dd>
-                </div>
-              ))}
-            <div>
-              <dt>Antes</dt>
-              <dd>10S</dd>
-            </div>
-          </dl>
-        </div>
-      )}
-
+    <div class:list={['formacao-secao__painel', { 'formacao-secao__painel--um': ehCapa }]}>
       {/* 3. Mapa mental das ferramentas (D77): todos os temas e ferramentas do acervo. */}
       {/* D89: o trilho é o espaço de rolagem do passeio do cérebro; o bloco inteiro (título e
           cérebro) fica preso na tela enquanto ele passa. O JS do MapaCerebro mede os dois. */}
@@ -233,42 +200,30 @@ const lado = 2 * raio(aneis) + 8;
         {/* D95: o que fica preso na tela é o bloco do mapa mais o botão de WhatsApp embaixo
             dele, para a pessoa poder chamar o Hugo no meio do passeio. */}
         <div class="mapa-preso" data-passeio-palco>
-          <div class:list={['bloco', 'bloco--mapa', { 'bloco--solto': temPasseio }]}>
+          <div class="bloco bloco--mapa bloco--solto">
             <p class="bloco__rotulo">Métodos e ferramentas usados</p>
-            {/* D79/D80: no 10S, a rede em forma de cérebro; D90: no Potencial Humano, em forma de
-              árvore. O Potencial Corporativo segue com o mapa. */}
-            {produto.id === 'potencial-corporativo' ? (
-              <MapaMetodos centro={f.nome} produtoId={produto.id} />
-            ) : (
-              <MapaCerebro
-                centro={f.nome}
-                produtoId={produto.id}
-                forma={produto.id === '10s' ? 'cerebro' : 'arvore'}
-              />
-            )}
+            <MapaCerebro centro={f.nome} produtoId={produto.id} forma={forma} />
           </div>
-          {temPasseio && (
-            <div class="formacao-secao__cta">
-              {/* D94: RASCUNHO DO CLAUDE (P45), título e texto da chamada precisam de revisão. */}
-              {ehEntrada && (
-                <>
-                  <p class="formacao-secao__cta-titulo">Quer começar pelo 10S?</p>
-                  <p class="formacao-secao__cta-texto">
-                    Fale com o Hugo pelo WhatsApp e tire suas dúvidas sobre a Terapia intensiva.
-                  </p>
-                </>
-              )}
-              <GlassButton
-                href={whatsappDoProduto(produto.id)}
-                tamanho="grande"
-                rel="noopener"
-                target="_blank"
-              >
-                <WhatsApp tamanho={20} />
-                Quero saber mais sobre {artigo}
-              </GlassButton>
-            </div>
-          )}
+          <div class="formacao-secao__cta">
+            {/* D94: RASCUNHO DO CLAUDE (P45), título e texto da chamada precisam de revisão. */}
+            {ehEntrada && (
+              <>
+                <p class="formacao-secao__cta-titulo">Quer começar pelo 10S?</p>
+                <p class="formacao-secao__cta-texto">
+                  Fale com o Hugo pelo WhatsApp e tire suas dúvidas sobre a Terapia intensiva.
+                </p>
+              </>
+            )}
+            <GlassButton
+              href={whatsappDoProduto(produto.id)}
+              tamanho="grande"
+              rel="noopener"
+              target="_blank"
+            >
+              <WhatsApp tamanho={20} />
+              Quero saber mais sobre {artigo}
+            </GlassButton>
+          </div>
         </div>
       </div>
     </div>
@@ -481,7 +436,7 @@ const lado = 2 * raio(aneis) + 8;
   }
 
   /* D100: frases nos lados e os círculos no meio, presos na borda de baixo do card. */
-  .formacao-secao__resumo--aneis {
+  .formacao-secao__resumo--meio {
     display: grid;
     grid-template-areas: 'a' 'b' 'r';
     gap: var(--space-4);
@@ -507,6 +462,33 @@ const lado = 2 * raio(aneis) + 8;
     grid-area: b;
   }
 
+  /* D103: no Corporativo, as frentes embaixo do texto: na vertical no celular e lado a lado
+     em telas grandes. */
+  .formacao-secao__frentes {
+    margin: var(--space-6) 0 0;
+    padding-top: var(--space-5);
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .formacao-secao__frentes .bloco__rotulo {
+    text-align: center;
+  }
+
+  @media (min-width: 56rem) {
+    .formacao-secao__frentes .frentes-trabalho {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .formacao-secao__frentes .frentes-trabalho li {
+      align-items: center;
+      gap: var(--space-2);
+      height: 100%;
+      padding-inline: 0.75em;
+      font-size: 0.9375rem;
+      text-wrap: balance;
+    }
+  }
+
   .aneis.aneis--card {
     grid-area: r;
     align-self: end;
@@ -520,7 +502,7 @@ const lado = 2 * raio(aneis) + 8;
   }
 
   @media (min-width: 48rem) {
-    .formacao-secao__resumo--aneis {
+    .formacao-secao__resumo--meio {
       grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem) minmax(0, 1fr);
       grid-template-areas: 'a r b';
       column-gap: var(--space-6);
@@ -586,7 +568,7 @@ const lado = 2 * raio(aneis) + 8;
     color: var(--text);
   }
 
-  /* ---------- Painel: gráfico, ficha e mapa (a esteira foi para a abertura, D92) ---------- */
+  /* ---------- Painel: o mapa (a esteira foi para a abertura, D92) ---------- */
 
   .formacao-secao__painel {
     display: grid;
@@ -755,29 +737,6 @@ const lado = 2 * raio(aneis) + 8;
     font-family: var(--font-display);
     font-size: 0.875rem;
     font-weight: 400;
-    color: var(--acento);
-  }
-
-  /* Ficha: rótulo pequeno, valor embaixo. */
-  .ficha {
-    display: grid;
-    gap: var(--space-4);
-    margin: 0;
-  }
-
-  .ficha dt {
-    font-size: var(--step--1);
-    color: var(--text-muted);
-  }
-
-  .ficha dd {
-    margin: 2px 0 0;
-    font-weight: 600;
-    line-height: 1.4;
-    color: var(--text-strong);
-  }
-
-  .ficha dd a {
     color: var(--acento);
   }
 </style>
