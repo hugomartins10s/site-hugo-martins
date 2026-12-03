@@ -18,7 +18,7 @@ faq:
   - pergunta: Posso fazer o Potencial Humano sem o 10S?
     resposta: 'Não, o 10S vem sempre primeiro.'
   - pergunta: Posso fazer o Potencial Humano e o Potencial Corporativo?
-    resposta: 'Sim. Depois do 10S, as duas etapas podem ser feitas em qualquer ordem, e a pessoa pode trocar no caminho.'
+    resposta: 'Sim. Depois do 10S, a pessoa começa pela etapa que for prioridade para ela, e pode trocar no caminho.'
 atualizado: 2026-11-25
 ---
 
