@@ -1,5 +1,6 @@
 /**
- * As duas frentes (spec 3.1), com os textos [C] de "quem compra". Fonte única para o menu, a
+ * As duas frentes (spec 3.1), cada uma com uma frase do que ela é (D115: saiu o "quem compra").
+ * Fonte única para o menu, a
  * Home, a página do Hugo e o rodapé. Os produtos de cada frente vêm da navegação.
  */
 import navegacao from '../data/navegacao.json';
@@ -12,14 +13,14 @@ export const frentes = [
     id: 'pessoal' as const,
     item: paraVoce!,
     marca: empresa.marcas.pessoal.nome,
-    quem: 'Quem compra é a pessoa.',
+    quem: 'O trabalho individual, com a própria pessoa.',
     lumi: false,
   },
   {
     id: 'empresas' as const,
     item: paraEmpresas!,
     marca: empresa.marcas.empresas.nome,
-    quem: 'Quem compra é a empresa. A Lumi fatura os contratos.',
+    quem: 'Treinamentos para equipes e lideranças.',
     lumi: true,
   },
 ];

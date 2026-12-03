@@ -42,6 +42,8 @@ const produtos = defineCollection({
     frente: z.enum(['pessoal', 'empresas']),
     ordem: z.number().int().positive(),
     titulo: z.string(),
+    /** O que o programa é, quando o título é só o nome dele (D114: "All Stars"). */
+    subtitulo: z.string().optional(),
     tituloSeo: z.string().max(70).optional(),
     pergunta: z.string(),
     resumo,
