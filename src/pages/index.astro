@@ -75,7 +75,9 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
   <section class="secao identificacao" aria-labelledby="resolve">
     {/* Título fora da tela a pedido do Jonathan (D70): as frases falam por si; fica para leitor
         de tela e para a ordem de títulos da página. */}
-    <h2 id="resolve" class="sr-only">Você se identifica com alguma dessas histórias?</h2>
+    <h2 id="resolve" class="sr-only">
+      Você se identifica com alguma dessas histórias?
+    </h2>
     {/* Três faixas em sentidos alternados, só com CSS (funciona sem JS). Cada faixa repete a
         lista três vezes para emendar sem buraco; as cópias ficam fora da leitura de tela. Com
         movimento reduzido, as faixas param e as frases quebram em linhas. */}
@@ -444,7 +446,23 @@ const lista = (xs: string[]) => `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`;
 
   .frases__faixa {
     overflow-x: clip;
-    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    /* Esmaecido só nas margens, fora da área de conteúdo (.container); dentro dela, nítido.
+       Sem max() nas paradas do degradê: o Chromium deixa a faixa toda apagada. */
+    --esmaece: var(--gutter);
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 var(--esmaece),
+      #000 calc(100% - var(--esmaece)),
+      transparent
+    );
+  }
+
+  /* Tela mais larga que o .container + as margens: a margem é o que sobra dos lados. */
+  @media (min-width: 82rem) {
+    .frases__faixa {
+      --esmaece: calc((100% - var(--container)) / 2);
+    }
   }
 
   .frases__trilho {
