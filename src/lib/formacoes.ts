@@ -33,7 +33,7 @@ export type Formacao = {
 export const formacoes: Formacao[] = [
   {
     secao: 'Terapia intensiva',
-    slogan: 'Dez sessões individuais e profundas para quem chegou ao limite.',
+    slogan: '10 anos de terapia em 10 sessões.', // texto do Jonathan, 03/12/2026
     nome: '10S',
     href: '/para-voce/#programa-10s',
     resumo:
