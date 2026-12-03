@@ -19,6 +19,7 @@ import { ancoraDoProduto } from '../../lib/produtos';
 import { whatsappDoProduto } from '../../lib/mensagens';
 import GlassButton from '../glass/GlassButton.astro';
 import WhatsApp from '../icones/WhatsApp.astro';
+import MapaCerebro from './MapaCerebro.astro';
 import MapaMetodos from './MapaMetodos.astro';
 
 interface Props {
@@ -34,8 +35,7 @@ const etapa = fato('Etapa');
 const ehEntrada = produto.id === '10s';
 const tom = ehEntrada ? 'noite' : produto.id === 'potencial-humano' ? 'mata' : 'terra';
 
-// 10S: quantas sessões ("10 sessões individuais" → 10). Outros: itens do foco, depois dos dois-pontos.
-const sessoes = ehEntrada ? Number.parseInt(fato('Sessões') ?? '', 10) || 0 : 0;
+// Itens do foco, depois dos dois-pontos (Potencial Humano e Corporativo).
 const foco = fato('Foco') ?? '';
 const itensFoco = ehEntrada
   ? []
@@ -68,13 +68,19 @@ const lado = 2 * raio(aneis) + 8;
       </h3>
     </header>
 
-    <div class:list={['formacao-secao__grade', { 'formacao-secao__grade--inverte': indice % 2 }]}>
+    {/* D85: no 10S (piloto), a imagem vira capa na largura toda e o texto vem embaixo. */}
+    <div
+      class:list={[
+        'formacao-secao__grade',
+        { 'formacao-secao__grade--inverte': indice % 2, 'formacao-secao__grade--capa': ehEntrada },
+      ]}
+    >
       {f.imagem && (
         <img
           class="formacao-secao__imagem"
           src={url(`${f.imagem.base}-800.webp`)}
           srcset={`${url(`${f.imagem.base}-800.webp`)} 800w, ${url(`${f.imagem.base}-1400.webp`)} 1400w`}
-          sizes="(min-width: 60rem) 36rem, 92vw"
+          sizes={ehEntrada ? '(min-width: 76rem) 72rem, 94vw' : '(min-width: 60rem) 36rem, 92vw'}
           width={f.imagem.largura}
           height={f.imagem.altura}
           alt={f.imagem.alt}
@@ -82,8 +88,10 @@ const lado = 2 * raio(aneis) + 8;
         />
       )}
       <div class="formacao-secao__corpo">
-        <p class="formacao-secao__nome">{f.nome}</p>
-        <p class="formacao-secao__slogan">{f.slogan}</p>
+        <div class="formacao-secao__titulo">
+          <p class="formacao-secao__nome">{f.nome}</p>
+          <p class="formacao-secao__slogan">{f.slogan}</p>
+        </div>
         <p class="formacao-secao__resumo">{f.resumo}</p>
         <GlassButton
           href={whatsappDoProduto(produto.id)}
@@ -97,7 +105,7 @@ const lado = 2 * raio(aneis) + 8;
       </div>
     </div>
 
-    <div class="formacao-secao__painel">
+    <div class:list={['formacao-secao__painel', { 'formacao-secao__painel--um': ehEntrada }]}>
       {/* 1. Onde fica na esteira. */}
       <figure class="bloco">
         <figcaption class="bloco__rotulo">Onde fica no caminho</figcaption>
@@ -129,92 +137,86 @@ const lado = 2 * raio(aneis) + 8;
         </p>
       </figure>
 
-      {/* 2. O gráfico do que ela trabalha. */}
-      <figure class="bloco">
-        {ehEntrada ? (
-          <>
-            <figcaption class="bloco__rotulo">{fato('Sessões')}</figcaption>
-            <ol class="sessoes" aria-label={`${sessoes} sessões`}>
-              {Array.from({ length: sessoes }, (_, i) => (
-                <li class="sessoes__ponto">{i + 1}</li>
-              ))}
-            </ol>
-            <p class="bloco__nota">{foco}.</p>
-          </>
-        ) : produto.id === 'potencial-humano' ? (
-          <>
-            <figcaption class="bloco__rotulo">O que é trabalhado</figcaption>
-            <div class="aneis">
-              <svg viewBox={`0 0 ${lado} ${lado / 2 + raio(0) + 6}`} aria-hidden="true">
-                {[...itensFoco].reverse().map((item, j) => {
-                  const i = aneis - j;
-                  const r = raio(i);
-                  return (
-                    <g>
-                      <circle class="aneis__anel" cx={lado / 2} cy={lado / 2} r={r} />
-                      <text class="aneis__texto" x={lado / 2} y={lado / 2 - r + 17}>
-                        {item}
-                      </text>
-                    </g>
-                  );
-                })}
-                <circle class="aneis__centro" cx={lado / 2} cy={lado / 2} r={raio(0)} />
-                <text class="aneis__texto aneis__texto--centro" x={lado / 2} y={lado / 2 + 6}>
-                  Você
-                </text>
-              </svg>
-            </div>
-            <ul class="sr-only">
-              {itensFoco.map((item) => (
-                <li>{item}</li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <>
-            <figcaption class="bloco__rotulo">O que é trabalhado</figcaption>
-            <ol class="frentes-trabalho">
-              {itensFoco.map((item, i) => (
-                <li>
-                  <span class="frentes-trabalho__n" aria-hidden="true">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  {item.charAt(0).toUpperCase() + item.slice(1)}
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-      </figure>
-
-      {/* 3. A ficha. */}
-      <div class="bloco">
-        <p class="bloco__rotulo">Em resumo</p>
-        <dl class="ficha">
-          {ficha
-            .filter(
-              (x) =>
-                !(ehEntrada ? x.rotulo === 'Sessões' || x.rotulo === 'Foco' : x.rotulo === 'Foco'),
-            )
-            .map((x) => (
-              <div>
-                <dt>{x.rotulo}</dt>
-                <dd>{x.valor}</dd>
+      {/* 2. O gráfico do que ela trabalha (D84: o 10S não tem mais o bloco das 10 sessões). */}
+      {!ehEntrada && (
+        <figure class="bloco">
+          {produto.id === 'potencial-humano' ? (
+            <>
+              <figcaption class="bloco__rotulo">O que é trabalhado</figcaption>
+              <div class="aneis">
+                <svg viewBox={`0 0 ${lado} ${lado / 2 + raio(0) + 6}`} aria-hidden="true">
+                  {[...itensFoco].reverse().map((item, j) => {
+                    const i = aneis - j;
+                    const r = raio(i);
+                    return (
+                      <g>
+                        <circle class="aneis__anel" cx={lado / 2} cy={lado / 2} r={r} />
+                        <text class="aneis__texto" x={lado / 2} y={lado / 2 - r + 17}>
+                          {item}
+                        </text>
+                      </g>
+                    );
+                  })}
+                  <circle class="aneis__centro" cx={lado / 2} cy={lado / 2} r={raio(0)} />
+                  <text class="aneis__texto aneis__texto--centro" x={lado / 2} y={lado / 2 + 6}>
+                    Você
+                  </text>
+                </svg>
               </div>
-            ))}
-          {!ehEntrada && (
+              <ul class="sr-only">
+                {itensFoco.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              <figcaption class="bloco__rotulo">O que é trabalhado</figcaption>
+              <ol class="frentes-trabalho">
+                {itensFoco.map((item, i) => (
+                  <li>
+                    <span class="frentes-trabalho__n" aria-hidden="true">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    {item.charAt(0).toUpperCase() + item.slice(1)}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </figure>
+      )}
+
+      {/* 3. A ficha (D84: no 10S saiu, a pedido). */}
+      {!ehEntrada && (
+        <div class="bloco">
+          <p class="bloco__rotulo">Em resumo</p>
+          <dl class="ficha">
+            {ficha
+              .filter((x) => x.rotulo !== 'Foco')
+              .map((x) => (
+                <div>
+                  <dt>{x.rotulo}</dt>
+                  <dd>{x.valor}</dd>
+                </div>
+              ))}
             <div>
               <dt>Antes</dt>
               <dd>10S</dd>
             </div>
-          )}
-        </dl>
-      </div>
+          </dl>
+        </div>
+      )}
 
       {/* 4. Mapa mental das ferramentas (D77): todos os temas e ferramentas do acervo. */}
       <div class="bloco bloco--mapa">
         <p class="bloco__rotulo">Métodos e ferramentas usados</p>
-        <MapaMetodos centro={f.nome} produtoId={produto.id} />
+        {/* D79/D80: no 10S, só a rede em forma de cérebro (piloto); os outros seguem com o mapa. */}
+        {produto.id === '10s' ? (
+          <MapaCerebro centro={f.nome} produtoId={produto.id} />
+        ) : (
+          <MapaMetodos centro={f.nome} produtoId={produto.id} />
+        )}
       </div>
     </div>
   </div>
@@ -229,7 +231,8 @@ const lado = 2 * raio(aneis) + 8;
     position: relative;
     isolation: isolate;
     padding-block: var(--space-9);
-    overflow: hidden;
+    /* clip, não hidden: hidden quebraria o cérebro preso na tela durante a rolagem (D83). */
+    overflow: clip;
     background:
       radial-gradient(45% 60% at 15% 75%, var(--luz-1), transparent 70%),
       radial-gradient(35% 55% at 85% 20%, var(--luz-2), transparent 70%), var(--bg);
@@ -300,6 +303,41 @@ const lado = 2 * raio(aneis) + 8;
     }
   }
 
+  /* Capa (D85): imagem na largura toda, texto embaixo. */
+  .formacao-secao__grade--capa {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .formacao-secao__grade--capa .formacao-secao__imagem {
+    order: 0;
+    aspect-ratio: 21 / 9;
+    object-position: 55% 62%;
+  }
+
+  @media (max-width: 40rem) {
+    .formacao-secao__grade--capa .formacao-secao__imagem {
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .formacao-secao__grade--capa .formacao-secao__corpo {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: var(--space-8);
+      align-items: start;
+    }
+
+    .formacao-secao__grade--capa .formacao-secao__titulo {
+      grid-row: span 2;
+    }
+
+    .formacao-secao__grade--capa .formacao-secao__corpo > :global(.btn) {
+      justify-self: start;
+    }
+  }
+
   .formacao-secao__imagem {
     display: block;
     width: 100%;
@@ -345,6 +383,24 @@ const lado = 2 * raio(aneis) + 8;
   @media (min-width: 60rem) {
     .formacao-secao__painel {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .formacao-secao__painel--um {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Sozinho na linha (10S), o bloco do caminho fica deitado: texto à esquerda, esteira à direita. */
+    .formacao-secao__painel--um > .bloco:first-child {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: var(--space-8);
+      align-items: center;
+    }
+
+    .formacao-secao__painel--um > .bloco:first-child > .esteirinha {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      max-width: 30rem;
     }
   }
 
@@ -430,33 +486,6 @@ const lado = 2 * raio(aneis) + 8;
     border: 4.5px solid transparent;
     border-left: 6px solid var(--line-strong);
     border-right: 0;
-  }
-
-  /* 10S: as dez sessões como pontos numerados. */
-  .sessoes {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: var(--space-3);
-    flex: 1;
-    align-content: center;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .sessoes__ponto {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 1;
-    max-width: 3.25rem;
-    width: 100%;
-    margin-inline: auto;
-    border-radius: 50%;
-    border: 1px solid color-mix(in srgb, var(--acento) 60%, transparent);
-    background: color-mix(in srgb, var(--acento) 14%, transparent);
-    font-family: var(--font-display);
-    font-size: 1.0625rem;
-    color: var(--text-strong);
   }
 
   /* Potencial Humano: anéis do centro (você) para fora. */
