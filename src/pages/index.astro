@@ -603,8 +603,7 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
     text-align: center;
   }
 
-  /* Identificação (D70): só as frases, correndo em faixas de sentidos alternados; as pontas somem
-     num esmaecido fora da área de conteúdo. */
+  /* Identificação (D70): só as frases, correndo em faixas de sentidos alternados. */
   /* As faixas encostam no fim do topo azul, sem respiro (pedido do Jonathan). */
   .identificacao {
     padding-top: 0;
@@ -618,25 +617,9 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
     overflow-x: clip;
   }
 
+  /* Sem esmaecido nas pontas (D138): nada de transparência; o ar leve vem só da cor clara. */
   .frases__faixa {
     overflow-x: clip;
-    /* Esmaecido só nas margens, fora da área de conteúdo (.container); dentro dela, nítido.
-       Sem max() nas paradas do degradê: o Chromium deixa a faixa toda apagada. */
-    --esmaece: var(--gutter);
-    mask-image: linear-gradient(
-      90deg,
-      transparent,
-      #000 var(--esmaece),
-      #000 calc(100% - var(--esmaece)),
-      transparent
-    );
-  }
-
-  /* Tela mais larga que o .container + as margens: a margem é o que sobra dos lados. */
-  @media (min-width: 82rem) {
-    .frases__faixa {
-      --esmaece: calc((100% - var(--container)) / 2);
-    }
   }
 
   .frases__trilho {
@@ -681,27 +664,23 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
     line-height: 1.3;
     white-space: nowrap;
     /* Cor mais clara, como se fosse meio transparente (D136): o navy misturado com o fundo, sem
-       opacidade. Passa de 3:1 sobre o papel, o mínimo para texto grande. */
-    color: color-mix(in srgb, var(--text-strong) 50%, var(--bg));
+       opacidade nem máscara (D138). Cerca de 4:1 sobre o papel, acima dos 3:1 de texto grande. */
+    color: color-mix(in srgb, var(--text-strong) 55%, var(--bg));
   }
 
   .frases__capsula::before {
     content: '“';
     margin-right: 0.1em;
-    color: color-mix(in srgb, var(--filete) 60%, var(--bg));
+    color: color-mix(in srgb, var(--filete) 65%, var(--bg));
   }
 
   .frases__capsula::after {
     content: '”';
-    color: color-mix(in srgb, var(--filete) 60%, var(--bg));
+    color: color-mix(in srgb, var(--filete) 65%, var(--bg));
   }
 
   /* Movimento reduzido: faixas paradas, só a primeira cópia, frases quebrando em linhas. */
   @media (prefers-reduced-motion: reduce) {
-    .frases__faixa {
-      mask-image: none;
-    }
-
     .frases__trilho {
       width: auto;
       animation: none;
