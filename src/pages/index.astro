@@ -94,16 +94,11 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
   <Topo class="inicio__topo" alinhamento="esquerda">
     <div class="inicio__hero">
       <div class="inicio__texto">
-        {/* O nome do Hugo é o destaque; a frase de efeito vem abaixo, menor (pedido do Jonathan). */}
+        {/* O nome do Hugo é o destaque (pedido do Jonathan). A frase de efeito saiu do topo (D135). */}
         <h1 class="inicio__h1">
           <span class="inicio__nome">{nomeTitulo}</span>
           {complementoTitulo && <span class="inicio__marca">{complementoTitulo}</span>}
         </h1>
-        <p class="inicio__frase">
-          {frases.almaCorpo.texto
-            .split(/(?<=,) /)
-            .map((parte, i) => (i > 0 ? [' ', <span>{parte}</span>] : <span>{parte}</span>))}
-        </p>
         {empresa.slogan && <p class="inicio__slogan">{empresa.slogan}</p>}
         <div class="inicio__hero-base">
           <Lead>{pessoa.descricao}</Lead>
@@ -408,7 +403,7 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
   .inicio__h1 {
     display: grid;
     gap: var(--space-2);
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-6);
   }
 
   .inicio__nome {
@@ -427,24 +422,6 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
     letter-spacing: var(--tracking-rotulo);
     text-transform: uppercase;
     color: var(--eyebrow);
-  }
-
-  /* Cada metade da frase numa linha ("A Alma fala, / o Corpo traduz!"), quando couber. */
-  .inicio__frase span {
-    display: inline-block;
-  }
-
-  .inicio__frase {
-    font-size: var(--step-3);
-    margin-top: 0;
-    line-height: 1.25;
-    font-family: var(--font-display);
-    font-style: italic;
-    font-weight: 400;
-    max-width: none;
-    margin-bottom: var(--space-6);
-    color: var(--text);
-    text-wrap: balance;
   }
 
   /* Autoridade em uma linha, sem explicar o trabalho (D52). */
