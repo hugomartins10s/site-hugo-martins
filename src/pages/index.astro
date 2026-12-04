@@ -1,8 +1,9 @@
 ---
 /**
  * Home. Mostra autoridade e curiosidade, não explicação (D52, desvio pedido da spec 5.1):
- * hero com a frase do Hugo · o que ele ajuda a resolver, na vida e na empresa · quem é o Hugo ·
- * últimos posts · contato (D124: saiu o bloco do Método; ele segue no menu e em /metodo/).
+ * hero com o nome do Hugo (D135) · o que ele ajuda a resolver, na vida e na empresa · perguntas ·
+ * pedido de proposta (D124: saiu o bloco do Método; D137: saiu o bloco final de contato, que o
+ * rodapé já cobre).
  * - Landing única (D74): Para você (as três formações, cada uma com cor, esteira, gráfico, ficha e
  *   mapa dos métodos; D73, D75), Para empresas (Lumi), perguntas frequentes. Os botões abrem o
  *   WhatsApp com mensagem pronta (lib/mensagens.ts). Fora daqui só ficam Método, Sobre o Hugo e Blog.
@@ -16,7 +17,6 @@ import Topo from '../components/layout/Topo.astro';
 import Lead from '../components/conteudo/Lead.astro';
 import Card from '../components/conteudo/Card.astro';
 import GlassButton from '../components/glass/GlassButton.astro';
-import CtaFinal from '../components/pagina/CtaFinal.astro';
 import PropostaForm from '../components/form/PropostaForm.astro';
 import FraseHugo from '../components/conteudo/FraseHugo.astro';
 import { frases, textoDaBiologia } from '../lib/frases';
@@ -325,12 +325,7 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
   )}
 
   <PropostaForm treinamentos={treinamentos} />
-
-  <CtaFinal titulo="Falar com o Hugo">
-    <p>
-      E-mail: <a href={`mailto:${empresa.contato.email}`}>{empresa.contato.email}</a>
-    </p>
-  </CtaFinal>
+  {/* D137: o bloco final "Falar com o Hugo" saiu da Home; o rodapé já traz WhatsApp e e-mail. */}
 </Base>
 
 <style>

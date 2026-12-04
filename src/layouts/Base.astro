@@ -223,9 +223,11 @@ const grafo: No[] = [
     margin-top: var(--topo-livre);
   }
 
-  /* Página que termina em navy (só o topo, como a 404, ou a chamada final): o navy encosta no
-     rodapé, sem faixa clara no meio. */
-  main:has(> :global(:is(.topo, .cta-final):last-child)) {
+  /* Página que termina num bloco com fundo próprio (só o topo, como a 404, a chamada final ou,
+     na Home, o pedido de proposta, D137): o fundo encosta no rodapé, sem faixa clara no meio.
+     Conta como último o bloco seguido só de <script> (no dev o Astro deixa o script no lugar). */
+  main:has(> :global(:is(.topo, .cta-final):last-child)),
+  main:has(> :global(:is(.topo, .cta-final, .proposta):nth-last-child(1 of :not(script)))) {
     padding-bottom: 0;
   }
 
