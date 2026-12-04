@@ -622,6 +622,42 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
     overflow-x: clip;
   }
 
+  /* Nas laterais, desfoque em vez do esmaecido (D139): duas lâminas sem cor por cima das faixas,
+     só com backdrop-filter. O degradê da máscara gradua o desfoque (forte na borda da tela,
+     nenhum na área de conteúdo); o texto continua com a mesma cor sólida. */
+  .frases {
+    --borda: var(--gutter);
+  }
+
+  .frases::before,
+  .frases::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+    width: var(--borda);
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .frases::before {
+    left: 0;
+    mask-image: linear-gradient(90deg, #000 30%, transparent);
+  }
+
+  .frases::after {
+    right: 0;
+    mask-image: linear-gradient(270deg, #000 30%, transparent);
+  }
+
+  /* Tela mais larga que o .container + as margens: a lâmina cobre a margem que sobra dos lados. */
+  @media (min-width: 82rem) {
+    .frases {
+      --borda: calc((100% - var(--container)) / 2);
+    }
+  }
+
   .frases__trilho {
     display: flex;
     width: max-content;
@@ -681,6 +717,11 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
 
   /* Movimento reduzido: faixas paradas, só a primeira cópia, frases quebrando em linhas. */
   @media (prefers-reduced-motion: reduce) {
+    .frases::before,
+    .frases::after {
+      display: none;
+    }
+
     .frases__trilho {
       width: auto;
       animation: none;
