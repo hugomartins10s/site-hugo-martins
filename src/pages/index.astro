@@ -156,15 +156,27 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
     <div class="frases">
       {faixas(frasesDaPessoa).map((linha, i) => (
         <div class="frases__faixa" style={`--duracao: ${[64, 76, 70][i]}s`}>
-          <div class:list={['frases__trilho', { 'frases__trilho--volta': i % 2 === 1 }]}>
-            {[0, 1, 2].map((copia) => (
-              <ul class="frases__lista" aria-hidden={copia > 0 ? 'true' : undefined}>
-                {linha.map((f) => (
-                  <li class="frases__capsula">{f}</li>
+          {/* D139: a mesma faixa duas vezes, empilhadas: a nítida no meio e uma cópia desfocada
+              nas laterais (fora da leitura de tela). */}
+          {['nitida', 'borrada'].map((camada) => (
+            <div
+              class={`frases__camada frases__camada--${camada}`}
+              aria-hidden={camada === 'borrada' ? 'true' : undefined}
+            >
+              <div class:list={['frases__trilho', { 'frases__trilho--volta': i % 2 === 1 }]}>
+                {[0, 1, 2].map((copia) => (
+                  <ul
+                    class="frases__lista"
+                    aria-hidden={copia > 0 && camada === 'nitida' ? 'true' : undefined}
+                  >
+                    {linha.map((f) => (
+                      <li class="frases__capsula">{f}</li>
+                    ))}
+                  </ul>
                 ))}
-              </ul>
-            ))}
-          </div>
+              </div>
+            </div>
+          ))}
         </div>
       ))}
     </div>
@@ -622,45 +634,63 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
     overflow-x: clip;
   }
 
-  /* Nas laterais, desfoque em vez do esmaecido (D139): duas lâminas sem cor por cima das faixas,
-     só com backdrop-filter. O degradê da máscara gradua o desfoque (forte na borda da tela,
-     nenhum na área de conteúdo); o texto continua com a mesma cor sólida. */
+  /* Nas laterais, desfoque em vez do esmaecido (D139). Em vez de backdrop-filter, que travava o
+     Chrome (desfocar de novo, a cada quadro, o que passa por baixo), a faixa tem duas camadas: a
+     nítida, que some nas laterais, e uma cópia com filter: blur no próprio trilho que anda, que
+     aparece só nas laterais. As máscaras se completam, então o texto nunca fica transparente:
+     ele passa de nítido a desfocado com a mesma cor. */
   .frases {
     --borda: var(--gutter);
   }
 
-  .frases::before,
-  .frases::after {
-    content: '';
-    position: absolute;
-    inset-block: 0;
-    z-index: 1;
-    width: var(--borda);
-    pointer-events: none;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-  }
-
-  .frases::before {
-    left: 0;
-    mask-image: linear-gradient(90deg, #000 30%, transparent);
-  }
-
-  .frases::after {
-    right: 0;
-    mask-image: linear-gradient(270deg, #000 30%, transparent);
-  }
-
-  /* Tela mais larga que o .container + as margens: a lâmina cobre a margem que sobra dos lados. */
+  /* Tela mais larga que o .container + as margens: o desfoque cobre a margem que sobra dos lados. */
   @media (min-width: 82rem) {
     .frases {
       --borda: calc((100% - var(--container)) / 2);
     }
   }
 
+  /* A coluna fica na largura da tela; sem o minmax, ela cresceria até o trilho inteiro. */
+  .frases__faixa {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .frases__camada {
+    grid-area: 1 / 1;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .frases__camada--nitida {
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 var(--borda),
+      #000 calc(100% - var(--borda)),
+      transparent
+    );
+  }
+
+  .frases__camada--borrada {
+    pointer-events: none;
+    mask-image: linear-gradient(
+      90deg,
+      #000,
+      transparent var(--borda),
+      transparent calc(100% - var(--borda)),
+      #000
+    );
+  }
+
+  .frases__camada--borrada .frases__trilho {
+    filter: blur(5px);
+  }
+
   .frases__trilho {
     display: flex;
     width: max-content;
+    will-change: transform;
     animation: frases-correm var(--duracao, 70s) linear infinite;
   }
 
@@ -717,9 +747,12 @@ const ramosDaEsteira = etapasDaEsteira.filter((e) => e.id !== '10s');
 
   /* Movimento reduzido: faixas paradas, só a primeira cópia, frases quebrando em linhas. */
   @media (prefers-reduced-motion: reduce) {
-    .frases::before,
-    .frases::after {
+    .frases__camada--borrada {
       display: none;
+    }
+
+    .frases__camada--nitida {
+      mask-image: none;
     }
 
     .frases__trilho {
